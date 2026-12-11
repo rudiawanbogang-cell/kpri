@@ -1,0 +1,4418 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+  <title>Chubi Emerald - Chat, Finance & Game (Realtime Database)</title>
+  <style>
+    :root {
+      --app-height: 100dvh;
+      --bg-dark: #072622;
+      --bg-card: rgba(12, 48, 43, 0.86);
+      --bg-elevated: #0c3d37;
+      --border-subtle: rgba(188, 245, 226, 0.28);
+      --accent: #00c97d;
+      --text-main: #f3fffb;
+      --text-muted: #b6ded2;
+      --danger-bg: rgba(239, 68, 68, 0.22);
+      --danger-border: rgba(248, 113, 113, 0.45);
+      --danger-text: #fecaca;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+    }
+
+    .app-fullscreen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: var(--app-height);
+      background:
+        linear-gradient(160deg, rgba(6, 36, 32, 0.65) 0%, rgba(11, 56, 50, 0.56) 55%, rgba(5, 28, 25, 0.72) 100%),
+        url("https://img.magnific.com/premium-photo/quiet-minimal-mood-icy-emerald-tone-wash-event-backdrop-design-mirror-edition_1319560-91753.jpg?semt=ais_hybrid&w=740&q=80") center / cover no-repeat;
+      overflow: hidden;
+      contain: layout style;
+    }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      transition: none;
+      z-index: 1;
+      will-change: transform;
+    }
+
+    .screen.hidden-right {
+      transform: translateX(100%);
+      pointer-events: none;
+    }
+
+    .screen.hidden-left {
+      transform: translateX(-25%);
+      pointer-events: none;
+    }
+
+    .screen.hidden-auth {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.98);
+    }
+
+    .toast-banner {
+      position: fixed;
+      top: calc(12px + env(safe-area-inset-top));
+      left: 50%;
+      transform: translate(-50%, -140%);
+      width: calc(100% - 24px);
+      max-width: 420px;
+      background: rgba(8, 38, 34, 0.96);
+      border: 1px solid rgba(167, 243, 208, 0.36);
+      border-radius: 18px;
+      padding: 11px 14px;
+      box-shadow: 0 12px 24px rgba(2, 18, 16, 0.6);
+      z-index: 99;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      transition: none;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .toast-banner.show {
+      transform: translate(-50%, 0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .toast-content {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .toast-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #6ef2c9;
+      margin-bottom: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast-body {
+      font-size: 13.5px;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast-close {
+      background: rgba(255, 255, 255, 0.1);
+      border: none;
+      color: var(--text-muted);
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      font-size: 14px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .login-screen {
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      display: block;
+      padding: 18px 16px;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 380px;
+      margin: 18px auto 28px;
+      background: linear-gradient(135deg, rgba(16, 66, 58, 0.9) 0%, rgba(10, 44, 39, 0.94) 100%);
+      border: 1px solid var(--border-subtle);
+      border-radius: 22px;
+      padding: 22px 18px;
+      box-shadow: 0 14px 28px rgba(2, 18, 16, 0.5);
+    }
+
+    .brand-pill {
+      display: none;
+      background: rgba(0, 201, 125, 0.18);
+      border: 1px solid rgba(0, 201, 125, 0.45);
+      color: #6ef2c9;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .login-card h1 {
+      font-size: 21px;
+      margin-bottom: 14px;
+    }
+
+    #authSubtitle {
+      display: none;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      font-size: 15px;
+      outline: none;
+      background-color: rgba(5, 28, 25, 0.85);
+      color: var(--text-main);
+    }
+
+    .form-group input:disabled,
+    .form-group select:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+      background-color: rgba(11, 38, 34, 0.72);
+    }
+
+    .form-group input:focus,
+    .form-group select:focus {
+      border-color: var(--accent);
+    }
+
+    .primary-btn {
+      width: 100%;
+      padding: 11px 14px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #00d484 0%, #00a368 100%);
+      color: #021610;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .primary-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .secondary-btn {
+      display: block;
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid rgba(173, 235, 215, 0.34);
+      border-radius: 14px;
+      background-color: rgba(255, 255, 255, 0.08);
+      color: #d6fff2;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+
+    .error-msg {
+      color: var(--danger-text);
+      background-color: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      margin-bottom: 10px;
+      display: none;
+    }
+
+    .mobile-header {
+      background: rgba(8, 34, 30, 0.92);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 10px 14px;
+      padding-top: calc(10px + env(safe-area-inset-top));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 56px;
+      flex-shrink: 0;
+      gap: 8px;
+      z-index: 2;
+    }
+
+    .header-title-group {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .mobile-header h1,
+    .mobile-header h2 {
+      font-size: 17px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .role-badge {
+      display: block;
+      font-size: 11px;
+      color: #6ef2c9;
+      margin-top: 1px;
+    }
+
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      font-size: 13.5px;
+      padding: 6px 10px;
+      border-radius: 11px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .logout-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid rgba(248, 113, 113, 0.38);
+      color: #fecaca;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: none;
+    }
+
+    .logout-btn:hover {
+      background: rgba(239, 68, 68, 0.28);
+      border-color: rgba(248, 113, 113, 0.6);
+    }
+
+    .logout-btn svg {
+      width: 15px;
+      height: 15px;
+      fill: currentColor;
+      flex-shrink: 0;
+    }
+
+    .tab-content-area {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      contain: layout style;
+    }
+
+    .tab-pane {
+      display: none;
+      flex: 1;
+      min-height: 100%;
+      padding-bottom: 148px;
+    }
+
+    .tab-pane.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    #tabChat.active {
+      padding-bottom: calc(68px + env(safe-area-inset-bottom));
+    }
+
+    #chatList {
+      flex: 1;
+      min-height: 100%;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .chat-row {
+      flex: 1 1 0;
+      min-height: 68px;
+      display: flex;
+      align-items: center;
+      padding: 12px 14px;
+      cursor: pointer;
+      background: linear-gradient(125deg, rgba(22, 76, 68, 0.88) 0%, rgba(11, 46, 41, 0.92) 65%, rgba(0, 148, 92, 0.72) 100%);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      box-shadow: 0 6px 16px rgba(2, 18, 16, 0.32);
+      transition: none;
+    }
+
+    .chat-row:hover {
+      border-color: rgba(110, 242, 201, 0.48);
+      background: linear-gradient(125deg, rgba(26, 88, 78, 0.92) 0%, rgba(13, 54, 48, 0.95) 65%, rgba(0, 168, 106, 0.78) 100%);
+    }
+
+    .chat-row:active {
+      transform: none;
+    }
+
+    .avatar {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(24, 214, 146, 0.28) 0%, rgba(10, 62, 54, 0.92) 100%);
+      border: 1px solid rgba(154, 250, 215, 0.45);
+      color: #8bfce0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 16px;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .avatar svg {
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .avatar.sm {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      font-size: 14px;
+    }
+
+    .avatar.sm svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .chat-body {
+      margin-left: 12px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .chat-row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 3px;
+    }
+
+    .chat-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chat-row-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .chat-time {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .unread-badge {
+      background: #00d484;
+      color: #031912;
+      font-size: 11px;
+      font-weight: 800;
+      min-width: 19px;
+      height: 19px;
+      padding: 0 6px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .chat-last-msg {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .empty-state {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13.5px;
+      background: rgba(12, 46, 41, 0.85);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+    }
+
+    .section-pad {
+      padding: 14px 16px;
+    }
+
+    .loan-calc-card {
+      background: linear-gradient(135deg, rgba(20, 72, 64, 0.9) 0%, rgba(10, 44, 39, 0.94) 100%);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 15px;
+      box-shadow: 0 10px 22px rgba(2, 18, 16, 0.36);
+    }
+
+    .loan-calc-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #7bf5cf;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .loan-rate-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(0, 201, 125, 0.18);
+      border: 1px solid rgba(0, 201, 125, 0.42);
+      color: #6ef2c9;
+      white-space: nowrap;
+    }
+
+    .loan-field-label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .loan-result-box {
+      background: rgba(5, 28, 25, 0.86);
+      border: 1px solid rgba(168, 232, 212, 0.26);
+      border-radius: 14px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+
+    .loan-received-highlight {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      padding-bottom: 9px;
+      margin-bottom: 9px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .loan-received-label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #8cefd0;
+    }
+
+    .loan-received-value {
+      font-size: 18px;
+      font-weight: 800;
+      color: #6ef2c9;
+      text-align: right;
+    }
+
+    .loan-breakdown-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      padding: 3px 0;
+    }
+
+    .loan-breakdown-row strong {
+      color: var(--text-main);
+      font-weight: 600;
+    }
+
+    .loan-submit-btn {
+      width: 100%;
+      margin-top: 12px;
+      padding: 11px 14px;
+      border: none;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #00d484 0%, #00a368 100%);
+      color: #021610;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .loan-submit-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      background: rgba(140, 195, 178, 0.24);
+      color: var(--text-muted);
+    }
+
+    .loan-status-bar {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(5, 28, 25, 0.88);
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .loan-status-bar.status-idle {
+      border-color: rgba(168, 232, 212, 0.26);
+      color: var(--text-muted);
+    }
+
+    .loan-status-bar.status-sent {
+      border-color: rgba(56, 189, 248, 0.48);
+      background: rgba(14, 48, 86, 0.84);
+      color: #bae6fd;
+    }
+
+    .loan-status-bar.status-processing {
+      border-color: rgba(251, 191, 36, 0.48);
+      background: rgba(68, 52, 20, 0.82);
+      color: #fde68a;
+    }
+
+    .loan-status-bar.status-approved {
+      border-color: rgba(0, 201, 125, 0.55);
+      background: rgba(10, 58, 62, 0.88);
+      color: #7bf5cf;
+    }
+
+    .loan-status-bar.status-disbursement_ready {
+      border-color: rgba(52, 211, 153, 0.75);
+      background: rgba(9, 70, 56, 0.92);
+      color: #a7f3d0;
+    }
+
+    .loan-status-bar.status-rejected {
+      border-color: var(--danger-border);
+      background: var(--danger-bg);
+      color: var(--danger-text);
+    }
+
+    .loan-status-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .loan-approved-note {
+      display: none;
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(110, 242, 201, 0.35);
+      background: rgba(6, 36, 56, 0.9);
+      color: #d6fff2;
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+
+    .loan-approved-note.visible {
+      display: block;
+    }
+
+    .form-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .form-row input,
+    .form-row select {
+      flex: 1 1 120px;
+      min-width: 0;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      font-size: 15px;
+      background-color: rgba(5, 28, 25, 0.86);
+      color: var(--text-main);
+    }
+
+    .form-row input:disabled,
+    .form-row select:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+      background-color: rgba(11, 38, 34, 0.72);
+    }
+
+    .game-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 14px 16px;
+    }
+
+    .game-card {
+      background: linear-gradient(135deg, rgba(20, 72, 64, 0.9) 0%, rgba(10, 44, 39, 0.94) 100%);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 15px;
+      box-shadow: 0 10px 22px rgba(2, 18, 16, 0.36);
+    }
+
+    .game-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .game-card-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #7bf5cf;
+    }
+
+    .game-score-pill {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(0, 201, 125, 0.18);
+      border: 1px solid rgba(0, 201, 125, 0.42);
+      color: #6ef2c9;
+      white-space: nowrap;
+    }
+
+    .game-desc {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.4;
+      margin-bottom: 10px;
+    }
+
+    .flappy-canvas-wrap {
+      position: relative;
+      width: 100%;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid rgba(168, 232, 212, 0.28);
+      background: rgba(4, 24, 21, 0.92);
+    }
+
+    .flappy-canvas {
+      display: block;
+      width: 100%;
+      height: 185px;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .game-actions-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .game-btn {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #00d484 0%, #00a368 100%);
+      color: #021610;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .game-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .game-feedback {
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: rgba(5, 28, 25, 0.85);
+      border: 1px solid rgba(168, 232, 212, 0.24);
+      font-size: 12.5px;
+      color: var(--text-main);
+      line-height: 1.4;
+    }
+
+    .scoreboard-box {
+      margin-top: 10px;
+      background: rgba(5, 28, 25, 0.85);
+      border: 1px solid rgba(168, 232, 212, 0.24);
+      border-radius: 14px;
+      padding: 10px 12px;
+    }
+
+    .scoreboard-heading {
+      font-size: 12px;
+      font-weight: 700;
+      color: #8cefd0;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .scoreboard-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .scoreboard-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 10px;
+      background: rgba(12, 52, 46, 0.72);
+      border: 1px solid rgba(188, 245, 226, 0.16);
+      font-size: 12.5px;
+    }
+
+    .scoreboard-player {
+      min-width: 0;
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 600;
+    }
+
+    .scoreboard-rank {
+      color: #6ef2c9;
+      font-weight: 800;
+      margin-right: 6px;
+    }
+
+    .scoreboard-val {
+      color: #a7f3d0;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .scoreboard-empty {
+      font-size: 12px;
+      color: var(--text-muted);
+      padding: 4px 0;
+    }
+
+    .weekly-lock-banner {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(6, 36, 56, 0.9);
+      border: 1px solid rgba(110, 242, 201, 0.35);
+      font-size: 12px;
+      color: #d6fff2;
+      line-height: 1.45;
+    }
+
+    .weekly-lock-banner strong {
+      color: #6ef2c9;
+    }
+
+    .reflex-pad {
+      width: 100%;
+      min-height: 108px;
+      border-radius: 16px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(12, 52, 46, 0.88);
+      color: var(--text-main);
+      font-size: 15px;
+      font-weight: 700;
+      padding: 14px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      text-align: center;
+      transition: none;
+    }
+
+    .reflex-pad.waiting {
+      background: rgba(120, 53, 15, 0.78);
+      border-color: rgba(251, 191, 36, 0.55);
+      color: #fde68a;
+    }
+
+    .reflex-pad.ready {
+      background: linear-gradient(135deg, rgba(0, 212, 132, 0.92) 0%, rgba(5, 150, 105, 0.94) 100%);
+      border-color: rgba(185, 255, 228, 0.65);
+      color: #021610;
+    }
+
+    .reflex-sub {
+      font-size: 12px;
+      font-weight: 500;
+      opacity: 0.9;
+    }
+
+    .fab {
+      position: absolute;
+      right: 18px;
+      bottom: calc(76px + env(safe-area-inset-bottom));
+      width: 52px;
+      height: 52px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #1ae094 0%, #00a368 100%);
+      border: 1px solid rgba(212, 255, 238, 0.45);
+      color: #021610;
+      font-size: 24px;
+      font-weight: 700;
+      box-shadow: 0 8px 18px rgba(0, 201, 125, 0.32);
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 3;
+    }
+
+    .fab.visible {
+      display: flex;
+    }
+
+    .bottom-tabs {
+      background: rgba(7, 30, 27, 0.94);
+      border-top: 1px solid var(--border-subtle);
+      padding-bottom: env(safe-area-inset-bottom);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      flex-shrink: 0;
+      z-index: 4;
+    }
+
+    .tab-btn {
+      background: none;
+      border: none;
+      padding: 8px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .tab-btn.active {
+      color: #6ef2c9;
+      font-weight: 700;
+    }
+
+    .tab-btn svg {
+      width: 22px;
+      height: 22px;
+      fill: currentColor;
+    }
+
+    #roomScreen {
+      background: linear-gradient(160deg, rgba(7, 34, 30, 0.95) 0%, rgba(5, 24, 21, 0.97) 100%);
+    }
+
+    .chat-room-header {
+      justify-content: flex-start;
+      gap: 8px;
+    }
+
+    .messages-box {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 14px 12px 18px;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      contain: layout style;
+    }
+
+    .bubble {
+      max-width: 82%;
+      padding: 10px 13px 8px;
+      border-radius: 18px;
+      font-size: 14.5px;
+      line-height: 1.4;
+      word-wrap: break-word;
+      white-space: pre-line;
+      box-shadow: 0 4px 12px rgba(2, 18, 16, 0.28);
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+      transition: none;
+    }
+
+    .bubble > * {
+      pointer-events: none;
+    }
+
+    .bubble:hover {
+      filter: none;
+    }
+
+    .bubble:active {
+      transform: none;
+    }
+
+    .bubble.in {
+      align-self: flex-start;
+      background: var(--bubble-bg, linear-gradient(135deg, rgba(22, 76, 68, 0.9) 0%, rgba(12, 54, 48, 0.94) 100%));
+      border: 1px solid var(--bubble-border, rgba(188, 245, 226, 0.28));
+      color: var(--text-main);
+    }
+
+    .bubble.out {
+      align-self: flex-end;
+      background: var(--bubble-bg, linear-gradient(135deg, rgba(0, 196, 122, 0.94) 0%, rgba(11, 120, 124, 0.96) 100%));
+      border: 1px solid var(--bubble-border, rgba(185, 255, 228, 0.42));
+      color: #f4fffb;
+    }
+
+    .sender-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--bubble-label, #7bf5cf);
+      margin-bottom: 2px;
+    }
+
+    .bubble.out .sender-label {
+      color: var(--bubble-label, #e3fff5);
+    }
+
+    .reply-quote {
+      background: rgba(4, 22, 19, 0.45);
+      border-left: 3px solid var(--bubble-quote-border, #7bf5cf);
+      border-radius: 9px;
+      padding: 5px 8px;
+      margin-bottom: 6px;
+      font-size: 12px;
+      line-height: 1.3;
+      white-space: normal;
+    }
+
+    .reply-quote-sender {
+      font-weight: 700;
+      color: var(--bubble-quote-sender, #9bfce0);
+      display: block;
+      margin-bottom: 1px;
+    }
+
+    .reply-quote-text {
+      opacity: 0.92;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .bubble-meta {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+      font-size: 11px;
+      opacity: 0.88;
+      white-space: normal;
+    }
+
+    .composer-wrap {
+      background: rgba(7, 30, 27, 0.95);
+      border-top: 1px solid var(--border-subtle);
+      padding-bottom: env(safe-area-inset-bottom);
+      flex-shrink: 0;
+      position: relative;
+      z-index: 5;
+    }
+
+    .reply-preview-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      background: rgba(14, 56, 50, 0.92);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .reply-preview-bar.visible {
+      display: flex;
+    }
+
+    .reply-preview-bar.reset-warning {
+      background: rgba(74, 22, 30, 0.95);
+      border-bottom-color: var(--danger-border);
+    }
+
+    .reply-preview-bar.reset-warning .reply-preview-info {
+      border-left-color: #f87171;
+    }
+
+    .reply-preview-bar.reset-warning .reply-preview-sender {
+      color: var(--danger-text);
+    }
+
+    .reply-preview-info {
+      min-width: 0;
+      flex: 1;
+      border-left: 3px solid #00d484;
+      padding-left: 8px;
+    }
+
+    .reply-preview-sender {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #7bf5cf;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .reply-preview-text {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .reply-cancel-btn {
+      background: rgba(255, 255, 255, 0.1);
+      border: none;
+      color: var(--text-main);
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      font-size: 15px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .input-bar {
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .input-bar.decision-only {
+      display: none;
+    }
+
+    .decision-reply-bar {
+      display: none;
+      padding: 8px 10px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .decision-reply-bar.visible {
+      display: flex;
+    }
+
+    .decision-btn {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+
+    .decision-btn.approve {
+      background: linear-gradient(135deg, #00d484 0%, #00a368 100%);
+      border-color: rgba(185, 255, 228, 0.45);
+      color: #021610;
+    }
+
+    .decision-btn.reject {
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: var(--danger-text);
+    }
+
+    .input-pill {
+      flex: 1;
+      background: rgba(11, 44, 39, 0.92);
+      border: 1px solid var(--border-subtle);
+      border-radius: 24px;
+      padding: 4px 14px;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-pill input {
+      width: 100%;
+      border: none;
+      outline: none;
+      font-size: 15px;
+      padding: 8px 4px;
+      background: transparent;
+      color: var(--text-main);
+    }
+
+    .send-circle {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid rgba(185, 255, 228, 0.35);
+      background: linear-gradient(135deg, #1ae094 0%, #00a368 100%);
+      color: #021610;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: none;
+    }
+
+    .send-circle:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      filter: grayscale(0.6);
+    }
+  </style>
+</head>
+<body>
+  <div class="toast-banner" id="toastBanner" role="status" aria-live="polite">
+    <div class="toast-content">
+      <div class="toast-title" id="toastTitle">Pesan Baru</div>
+      <div class="toast-body" id="toastBody">Ada pesan masuk</div>
+    </div>
+    <button type="button" class="toast-close" id="toastCloseBtn" aria-label="Tutup notifikasi">×</button>
+  </div>
+
+  <div class="app-fullscreen" id="appRoot">
+    <section class="screen login-screen" id="loginScreen">
+      <form class="login-card" id="loginForm">
+        <span class="brand-pill" aria-hidden="true">Firebase Realtime Database</span>
+        <h1 id="authTitle">Masuk Aplikasi</h1>
+        <p id="authSubtitle" aria-hidden="true"></p>
+
+        <div class="error-msg" id="authError"></div>
+
+        <div class="form-group" id="displayNameGroup" style="display: none;">
+          <label for="displayNameInput">Nama Tampilan</label>
+          <input type="text" id="displayNameInput" placeholder="Contoh: Budi Santoso" />
+        </div>
+
+        <div class="form-group">
+          <label for="emailInput">Email</label>
+          <input type="email" id="emailInput" placeholder="nama@email.com" required />
+        </div>
+
+        <div class="form-group">
+          <label for="passwordInput">Password</label>
+          <input type="password" id="passwordInput" placeholder="Minimal 6 karakter" required />
+        </div>
+
+        <button type="submit" class="primary-btn" id="submitAuthBtn">Masuk</button>
+        <button type="button" class="secondary-btn" id="toggleRegisterBtn">Belum punya akun? Daftar</button>
+      </form>
+    </section>
+
+    <section class="screen hidden-right" id="mainScreen">
+      <header class="mobile-header">
+        <div class="header-title-group">
+          <h1 id="headerTitle">Chat</h1>
+          <span class="role-badge" id="userBadge">Memuat profil...</span>
+        </div>
+        <button type="button" class="logout-btn" id="logoutBtn" title="Keluar dari akun" aria-label="Logout">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M10.09 15.59L11.5 17l5-5-5-5-1.41 1.41L12.67 11H3v2h9.67l-2.58 2.59zM19 3H5c-1.11 0-2 .9-2 2v4h2V5h14v14H5v-4H3v4c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z" />
+          </svg>
+          <span>Keluar</span>
+        </button>
+      </header>
+
+      <div class="tab-content-area" id="tabContentArea">
+        <div class="tab-pane active" id="tabChat">
+          <div id="chatList"></div>
+        </div>
+
+        <div class="tab-pane" id="tabFinance">
+          <div class="section-pad">
+            <form class="loan-calc-card" id="loanCalculatorCard">
+              <div class="loan-calc-title">
+                <span>Kalkulator Pengajuan Pinjaman</span>
+                <span class="loan-rate-pill">Bunga 12% p.a.</span>
+              </div>
+
+              <div class="form-row">
+                <div style="flex: 1 1 160px; min-width: 0;">
+                  <label class="loan-field-label" for="loanAmountInput">Jumlah Pinjaman (Rp)</label>
+                  <input type="number" id="loanAmountInput" placeholder="Contoh: 5000000" min="0" step="1000" />
+                </div>
+                <div style="flex: 0 0 120px; min-width: 110px;">
+                  <label class="loan-field-label" for="loanTenorSelect">Durasi (Bulan)</label>
+                  <select id="loanTenorSelect">
+                    <option value="3">3 Bulan</option>
+                    <option value="6">6 Bulan</option>
+                    <option value="12" selected>12 Bulan</option>
+                    <option value="24">24 Bulan</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="loan-result-box">
+                <div class="loan-received-highlight">
+                  <span class="loan-received-label">Jumlah Diterima</span>
+                  <span class="loan-received-value" id="loanReceivedDisplay">Rp 0</span>
+                </div>
+                <div class="loan-breakdown-row">
+                  <span>Bunga (12% p.a. / 1% bln)</span>
+                  <strong id="loanInterestDisplay">Rp 0</strong>
+                </div>
+                <div class="loan-breakdown-row">
+                  <span>Provisi (1%)</span>
+                  <strong id="loanProvisionDisplay">Rp 0</strong>
+                </div>
+                <div class="loan-breakdown-row">
+                  <span>Administrasi</span>
+                  <strong id="loanAdminFeeDisplay">Rp 11.000</strong>
+                </div>
+                <div class="loan-breakdown-row">
+                  <span>Estimasi Angsuran / Bulan</span>
+                  <strong id="loanMonthlyInstallmentDisplay">Rp 0</strong>
+                </div>
+              </div>
+
+              <button type="submit" class="loan-submit-btn" id="loanSubmitBtn">Kirim Pengajuan</button>
+
+              <div class="loan-status-bar status-idle" id="loanStatusBar" role="status" aria-live="polite">
+                <span id="loanStatusText">Status: Belum ada pengajuan dikirim ke RUANG PINJAMAN.</span>
+                <span class="loan-status-pill" id="loanStatusBadge">Siap</span>
+              </div>
+
+              <div class="loan-approved-note" id="loanApprovedNote">
+                Mohon menunggu info pencairan dana yang akan diberitahuan lewat aplikasi ini.
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="tab-pane" id="tabGame">
+          <div class="game-stack">
+            <div class="weekly-lock-banner" id="weeklyLockStatusBox">
+              <strong>Rangking Mingguan:</strong> Dikunci otomatis setiap hari <strong>Minggu pukul 03.00</strong>, lalu skor papan game direset otomatis.
+            </div>
+
+            <div class="game-card">
+              <div class="game-card-head">
+                <span class="game-card-title">Flappy Emerald</span>
+                <span class="game-score-pill" id="flappyBestBadge">Terbaik: 0</span>
+              </div>
+              <p class="game-desc">Ketuk area permainan atau tekan Spasi untuk melompat melewati celah pipa. Raih skor tertinggi!</p>
+              <div class="flappy-canvas-wrap">
+                <canvas class="flappy-canvas" id="flappyCanvas" width="340" height="185"></canvas>
+              </div>
+              <div class="game-actions-row">
+                <button type="button" class="game-btn" id="sendFlappyScoreBtn" style="width: 100%;">Kirim Skor Flappy</button>
+              </div>
+              <div class="game-feedback" id="flappyFeedback">Skor saat ini: 0 · Ketuk kanvas atau tekan Spasi untuk terbang.</div>
+
+              <div class="scoreboard-box">
+                <div class="scoreboard-heading">
+                  <span>Papan Skor Flappy Emerald</span>
+                  <span id="flappyBoardPeriodBadge">Aktif</span>
+                </div>
+                <div class="scoreboard-list" id="flappyScoreboardList">
+                  <div class="scoreboard-empty">Belum ada skor terkirim.</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="game-card">
+              <div class="game-card-head">
+                <span class="game-card-title">Refleks Cepat</span>
+                <span class="game-score-pill" id="reflexBestBadge">Terbaik: -</span>
+              </div>
+              <p class="game-desc">Tekan tombol di bawah, tunggu hingga berubah hijau, lalu ketuk secepat mungkin.</p>
+              <button type="button" class="reflex-pad" id="reflexPadBtn">
+                <span>Mulai Tes Refleks</span>
+                <span class="reflex-sub">Ketuk untuk mulai menunggu sinyal hijau</span>
+              </button>
+              <div class="game-actions-row">
+                <button type="button" class="game-btn" id="sendReflexScoreBtn" style="width: 100%;">Kirim Skor Refleks</button>
+              </div>
+              <div class="game-feedback" id="reflexFeedback">Belum ada catatan waktu reaksi pada sesi ini.</div>
+
+              <div class="scoreboard-box">
+                <div class="scoreboard-heading">
+                  <span>Papan Skor Refleks Cepat</span>
+                  <span id="reflexBoardPeriodBadge">Aktif</span>
+                </div>
+                <div class="scoreboard-list" id="reflexScoreboardList">
+                  <div class="scoreboard-empty">Belum ada skor terkirim.</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="game-card">
+              <div class="game-card-head">
+                <span class="game-card-title">Arsip Rangking Mingguan Terkunci</span>
+                <span class="game-score-pill" id="lockedWeekBadge">Minggu 03:00</span>
+              </div>
+              <div class="scoreboard-box" style="margin-top: 0;">
+                <div class="scoreboard-heading">
+                  <span>Flappy Emerald (Terkunci)</span>
+                  <span id="lockedWeekLabel">-</span>
+                </div>
+                <div class="scoreboard-list" id="lockedFlappyList">
+                  <div class="scoreboard-empty">Belum ada rangking mingguan yang dikunci.</div>
+                </div>
+              </div>
+              <div class="scoreboard-box">
+                <div class="scoreboard-heading">
+                  <span>Refleks Cepat (Terkunci)</span>
+                  <span>Tercepat</span>
+                </div>
+                <div class="scoreboard-list" id="lockedReflexList">
+                  <div class="scoreboard-empty">Belum ada rangking mingguan yang dikunci.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" class="fab" id="newRoomBtn" title="Buat Ruang Diskusi (Admin)">+</button>
+
+      <nav class="bottom-tabs" aria-label="Navigasi Utama">
+        <button type="button" class="tab-btn active" data-tab="chat" id="navChat">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z" />
+          </svg>
+          <span>Chat</span>
+        </button>
+
+        <button type="button" class="tab-btn" data-tab="finance" id="navFinance">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 7H3V5h18v2zm0 4H3v8h18v-8zm-2 5h-4v-2h4v2z" />
+          </svg>
+          <span>Finance</span>
+        </button>
+
+        <button type="button" class="tab-btn" data-tab="game" id="navGame">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-10 7H8v3H6v-3H3v-2h3V8h2v3h3v2zm4.5 2c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm4-3c-.83 0-1.5-.67-1.5-1.5S18.67 9 19.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z" />
+          </svg>
+          <span>Game</span>
+        </button>
+      </nav>
+    </section>
+
+    <section class="screen hidden-right" id="roomScreen">
+      <header class="mobile-header chat-room-header">
+        <button type="button" class="icon-btn" id="backBtn" aria-label="Kembali">←</button>
+        <div class="avatar sm" id="roomAvatar"></div>
+        <div class="header-title-group">
+          <h2 id="roomTitle">Ruang Diskusi</h2>
+          <span class="role-badge">Terhubung Realtime Database</span>
+        </div>
+      </header>
+
+      <div class="messages-box" id="messagesBox"></div>
+
+      <div class="composer-wrap">
+        <div class="reply-preview-bar" id="replyPreviewBar">
+          <div class="reply-preview-info">
+            <div class="reply-preview-sender" id="replyPreviewSender"></div>
+            <div class="reply-preview-text" id="replyPreviewText"></div>
+          </div>
+          <button type="button" class="reply-cancel-btn" id="cancelReplyBtn" aria-label="Batalkan balasan">×</button>
+        </div>
+
+        <div class="decision-reply-bar" id="decisionReplyBar">
+          <button type="button" class="decision-btn approve" id="replyApproveBtn">Setuju</button>
+          <button type="button" class="decision-btn reject" id="replyRejectBtn">Tolak</button>
+        </div>
+
+        <form class="input-bar" id="sendForm">
+          <div class="input-pill">
+            <input type="text" id="msgInput" placeholder="Ketik pesan diskusi..." autocomplete="off" />
+          </div>
+          <button type="submit" class="send-circle" id="sendBtn" aria-label="Kirim">➤</button>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getDatabase,
+      ref,
+      get,
+      set,
+      push,
+      update,
+      remove,
+      onValue,
+      query,
+      limitToLast,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCI8QnXr-MnOD9z1EmK12cb_88atsjPwYU",
+      authDomain: "kprikaryasejahtera.firebaseapp.com",
+      databaseURL: "https://kprikaryasejahtera-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "kprikaryasejahtera",
+      storageBucket: "kprikaryasejahtera.firebasestorage.app",
+      messagingSenderId: "953237666659",
+      appId: "1:953237666659:web:7424d129b46ac1a54df156",
+      measurementId: "G-M5WCBPP8CM"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+
+    const LOAN_ANNUAL_INTEREST_RATE = 0.12;
+    const LOAN_PROVISION_RATE = 0.01;
+    const LOAN_ADMIN_FEE = 11000;
+    const LOAN_PROCESSING_AFTER_MS = 24 * 60 * 60 * 1000;
+    const LOAN_STORAGE_PREFIX = "chubi_loan_state_v2_";
+    const LOAN_LAST_UID_KEY = "chubi_loan_last_uid_v2";
+    const LOAN_APPROVED_NOTE_TEXT = "Mohon menunggu info pencairan dana yang akan diberitahuan lewat aplikasi ini.";
+    const LOAN_READY_NOTE_TEXT = "Dana pinjaman Anda sudah siap dicairkan. Pengambilan dana pada hari dan jam kerja. Terima Kasih.";
+    const TARGET_LOAN_ROOM_TITLE = "RUANG PINJAMAN";
+    const TARGET_DISBURSEMENT_ROOM_TITLE = "RUANG PENCAIRAN";
+    const ACTIVE_LOAN_STATUSES = ["sent", "processing", "approved", "disbursement_ready"];
+    const MESSAGE_FETCH_LIMIT = 50;
+
+    function getRoomIconConfig(roomTitle) {
+      const lower = String(roomTitle || "").toLowerCase().trim();
+
+      if (lower.indexOf("permainan") !== -1 || lower.indexOf("game") !== -1 || lower.indexOf("skor") !== -1) {
+        return {
+          tintBg: "linear-gradient(135deg, rgba(52, 211, 153, 0.28) 0%, rgba(15, 76, 110, 0.92) 100%)",
+          tintBorder: "rgba(110, 231, 183, 0.48)",
+          svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#6ee7b7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M8 10v4M6 12h4"/><circle cx="15" cy="11" r="1"/><circle cx="18" cy="13" r="1"/></svg>'
+        };
+      }
+
+      if (lower.indexOf("pencairan") !== -1 || lower.indexOf("disbursement") !== -1 || lower.indexOf("cair") !== -1) {
+        return {
+          tintBg: "linear-gradient(135deg, rgba(16, 185, 129, 0.28) 0%, rgba(6, 78, 59, 0.92) 100%)",
+          tintBorder: "rgba(110, 231, 183, 0.48)",
+          svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#6ee7b7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="3"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>'
+        };
+      }
+
+      if (lower.indexOf("pinjaman") !== -1 || lower.indexOf("loan") !== -1 || lower.indexOf("angsuran") !== -1 || lower.indexOf("keuangan") !== -1 || lower.indexOf("finance") !== -1) {
+        return {
+          tintBg: "linear-gradient(135deg, rgba(56, 189, 248, 0.26) 0%, rgba(12, 74, 110, 0.92) 100%)",
+          tintBorder: "rgba(125, 211, 252, 0.48)",
+          svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>'
+        };
+      }
+
+      if (lower.indexOf("koperasi") !== -1 || lower.indexOf("kantor") !== -1 || lower.indexOf("gedung") !== -1 || lower.indexOf("unit") !== -1) {
+        return {
+          tintBg: "linear-gradient(135deg, rgba(52, 211, 153, 0.25) 0%, rgba(20, 68, 120, 0.92) 100%)",
+          tintBorder: "rgba(153, 246, 228, 0.45)",
+          svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#99f6e4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 10h1M14 10h1M9 14h1M14 14h1"/></svg>'
+        };
+      }
+
+      if (lower.indexOf("pengurus") !== -1 || lower.indexOf("admin") !== -1 || lower.indexOf("tim") !== -1 || lower.indexOf("anggota") !== -1 || lower.indexOf("komunitas") !== -1) {
+        return {
+          tintBg: "linear-gradient(135deg, rgba(129, 140, 248, 0.26) 0%, rgba(30, 41, 108, 0.92) 100%)",
+          tintBorder: "rgba(165, 180, 252, 0.48)",
+          svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#c7d2fe" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>'
+        };
+      }
+
+      if (lower.indexOf("info") !== -1 || lower.indexOf("pengumuman") !== -1 || lower.indexOf("berita") !== -1 || lower.indexOf("aturan") !== -1) {
+        return {
+          tintBg: "linear-gradient(135deg, rgba(251, 191, 36, 0.24) 0%, rgba(113, 63, 18, 0.88) 100%)",
+          tintBorder: "rgba(253, 230, 138, 0.45)",
+          svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#fde68a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>'
+        };
+      }
+
+      if (lower.indexOf("rapat") !== -1 || lower.indexOf("meeting") !== -1 || lower.indexOf("agenda") !== -1 || lower.indexOf("jadwal") !== -1) {
+        return {
+          tintBg: "linear-gradient(135deg, rgba(34, 211, 238, 0.24) 0%, rgba(14, 66, 98, 0.92) 100%)",
+          tintBorder: "rgba(165, 243, 252, 0.45)",
+          svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#a5f3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>'
+        };
+      }
+
+      return {
+        tintBg: "linear-gradient(135deg, rgba(26, 224, 148, 0.25) 0%, rgba(10, 62, 54, 0.92) 100%)",
+        tintBorder: "rgba(154, 250, 215, 0.45)",
+        svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#8bfce0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>'
+      };
+    }
+
+    function applyRoomAvatarVisual(el, roomTitle) {
+      if (!el) return;
+      const cfg = getRoomIconConfig(roomTitle);
+      el.style.background = cfg.tintBg;
+      el.style.borderColor = cfg.tintBorder;
+      el.innerHTML = cfg.svg;
+    }
+
+    const INCOMING_BUBBLE_PALETTES = [
+      { bg: "linear-gradient(135deg, rgba(24, 84, 74, 0.92) 0%, rgba(12, 54, 48, 0.96) 100%)", border: "rgba(188, 245, 226, 0.28)", label: "#7bf5cf", quoteBorder: "#00d484", quoteSender: "#9bfce0" },
+      { bg: "linear-gradient(135deg, rgba(22, 76, 138, 0.9) 0%, rgba(16, 54, 104, 0.96) 100%)", border: "rgba(125, 211, 252, 0.34)", label: "#7dd3fc", quoteBorder: "#38bdf8", quoteSender: "#bae6fd" },
+      { bg: "linear-gradient(135deg, rgba(18, 92, 76, 0.92) 0%, rgba(14, 62, 54, 0.96) 100%)", border: "rgba(110, 242, 201, 0.34)", label: "#6ef2c9", quoteBorder: "#00c97d", quoteSender: "#a7f3d0" },
+      { bg: "linear-gradient(135deg, rgba(44, 62, 138, 0.9) 0%, rgba(30, 44, 106, 0.96) 100%)", border: "rgba(165, 180, 252, 0.34)", label: "#c7d2fe", quoteBorder: "#818cf8", quoteSender: "#e0e7ff" },
+      { bg: "linear-gradient(135deg, rgba(18, 78, 122, 0.9) 0%, rgba(14, 54, 92, 0.96) 100%)", border: "rgba(103, 232, 249, 0.34)", label: "#67e8f9", quoteBorder: "#22d3ee", quoteSender: "#cffafe" },
+      { bg: "linear-gradient(135deg, rgba(20, 82, 68, 0.92) 0%, rgba(12, 56, 48, 0.96) 100%)", border: "rgba(134, 239, 172, 0.34)", label: "#86efac", quoteBorder: "#34d399", quoteSender: "#dcfce7" }
+    ];
+
+    const OUTGOING_BUBBLE_PALETTES = [
+      { bg: "linear-gradient(135deg, rgba(0, 198, 124, 0.94) 0%, rgba(11, 122, 126, 0.96) 100%)", border: "rgba(185, 255, 228, 0.42)", label: "#e3fff5", quoteBorder: "#a7f3d0", quoteSender: "#ecfdf5" },
+      { bg: "linear-gradient(135deg, rgba(16, 184, 138, 0.94) 0%, rgba(24, 98, 172, 0.96) 100%)", border: "rgba(165, 243, 252, 0.42)", label: "#ecfeff", quoteBorder: "#bae6fd", quoteSender: "#f0f9ff" },
+      { bg: "linear-gradient(135deg, rgba(0, 182, 112, 0.94) 0%, rgba(14, 104, 110, 0.96) 100%)", border: "rgba(167, 243, 208, 0.42)", label: "#e6fff7", quoteBorder: "#6ef2c9", quoteSender: "#f0fdf4" },
+      { bg: "linear-gradient(135deg, rgba(46, 114, 222, 0.94) 0%, rgba(20, 66, 166, 0.96) 100%)", border: "rgba(191, 219, 254, 0.42)", label: "#eff6ff", quoteBorder: "#93c5fd", quoteSender: "#dbeafe" },
+      { bg: "linear-gradient(135deg, rgba(14, 174, 122, 0.94) 0%, rgba(26, 90, 158, 0.96) 100%)", border: "rgba(153, 246, 228, 0.42)", label: "#f0fdfa", quoteBorder: "#5eead4", quoteSender: "#ccfbf1" },
+      { bg: "linear-gradient(135deg, rgba(0, 190, 128, 0.94) 0%, rgba(20, 82, 144, 0.96) 100%)", border: "rgba(186, 230, 253, 0.42)", label: "#f0f9ff", quoteBorder: "#7dd3fc", quoteSender: "#e0f2fe" }
+    ];
+
+    const appRoot = document.getElementById("appRoot");
+    const loginScreen = document.getElementById("loginScreen");
+    const mainScreen = document.getElementById("mainScreen");
+    const roomScreen = document.getElementById("roomScreen");
+
+    const toastBanner = document.getElementById("toastBanner");
+    const toastTitle = document.getElementById("toastTitle");
+    const toastBody = document.getElementById("toastBody");
+    const toastCloseBtn = document.getElementById("toastCloseBtn");
+
+    const headerTitle = document.getElementById("headerTitle");
+    const userBadge = document.getElementById("userBadge");
+    const logoutBtn = document.getElementById("logoutBtn");
+
+    const loginForm = document.getElementById("loginForm");
+    const authTitle = document.getElementById("authTitle");
+    const authError = document.getElementById("authError");
+    const displayNameGroup = document.getElementById("displayNameGroup");
+    const displayNameInput = document.getElementById("displayNameInput");
+    const emailInput = document.getElementById("emailInput");
+    const passwordInput = document.getElementById("passwordInput");
+    const submitAuthBtn = document.getElementById("submitAuthBtn");
+    const toggleRegisterBtn = document.getElementById("toggleRegisterBtn");
+
+    const tabButtons = document.querySelectorAll(".tab-btn");
+    const tabChat = document.getElementById("tabChat");
+    const tabFinance = document.getElementById("tabFinance");
+    const tabGame = document.getElementById("tabGame");
+
+    const chatListEl = document.getElementById("chatList");
+    const newRoomBtn = document.getElementById("newRoomBtn");
+    const backBtn = document.getElementById("backBtn");
+    const roomAvatar = document.getElementById("roomAvatar");
+    const roomTitle = document.getElementById("roomTitle");
+    const messagesBox = document.getElementById("messagesBox");
+    const replyPreviewBar = document.getElementById("replyPreviewBar");
+    const replyPreviewSender = document.getElementById("replyPreviewSender");
+    const replyPreviewText = document.getElementById("replyPreviewText");
+    const cancelReplyBtn = document.getElementById("cancelReplyBtn");
+    const decisionReplyBar = document.getElementById("decisionReplyBar");
+    const replyApproveBtn = document.getElementById("replyApproveBtn");
+    const replyRejectBtn = document.getElementById("replyRejectBtn");
+    const sendForm = document.getElementById("sendForm");
+    const msgInput = document.getElementById("msgInput");
+    const sendBtn = document.getElementById("sendBtn");
+
+    const loanCalculatorCard = document.getElementById("loanCalculatorCard");
+    const loanAmountInput = document.getElementById("loanAmountInput");
+    const loanTenorSelect = document.getElementById("loanTenorSelect");
+    const loanReceivedDisplay = document.getElementById("loanReceivedDisplay");
+    const loanInterestDisplay = document.getElementById("loanInterestDisplay");
+    const loanProvisionDisplay = document.getElementById("loanProvisionDisplay");
+    const loanAdminFeeDisplay = document.getElementById("loanAdminFeeDisplay");
+    const loanMonthlyInstallmentDisplay = document.getElementById("loanMonthlyInstallmentDisplay");
+    const loanSubmitBtn = document.getElementById("loanSubmitBtn");
+    const loanStatusBar = document.getElementById("loanStatusBar");
+    const loanStatusText = document.getElementById("loanStatusText");
+    const loanStatusBadge = document.getElementById("loanStatusBadge");
+    const loanApprovedNote = document.getElementById("loanApprovedNote");
+
+    const weeklyLockStatusBox = document.getElementById("weeklyLockStatusBox");
+    const flappyCanvas = document.getElementById("flappyCanvas");
+    const sendFlappyScoreBtn = document.getElementById("sendFlappyScoreBtn");
+    const flappyFeedback = document.getElementById("flappyFeedback");
+    const flappyBestBadge = document.getElementById("flappyBestBadge");
+    const flappyScoreboardList = document.getElementById("flappyScoreboardList");
+
+    const reflexPadBtn = document.getElementById("reflexPadBtn");
+    const sendReflexScoreBtn = document.getElementById("sendReflexScoreBtn");
+    const reflexFeedback = document.getElementById("reflexFeedback");
+    const reflexBestBadge = document.getElementById("reflexBestBadge");
+    const reflexScoreboardList = document.getElementById("reflexScoreboardList");
+
+    const lockedWeekBadge = document.getElementById("lockedWeekBadge");
+    const lockedWeekLabel = document.getElementById("lockedWeekLabel");
+    const lockedFlappyList = document.getElementById("lockedFlappyList");
+    const lockedReflexList = document.getElementById("lockedReflexList");
+
+    applyRoomAvatarVisual(roomAvatar, "Ruang Diskusi");
+
+    let isRegisterMode = false;
+    let currentProfile = null;
+    let cachedUsers = {};
+    let activeTab = "chat";
+    let activeChat = null;
+    let selectedReplyTarget = null;
+    let isAdminReplyingToUser = false;
+    let adminReplyChoiceMode = "none";
+    let isResetBlockedForUser = false;
+    let cachedRooms = [];
+    let activeLoanSubmission = null;
+    let loanReplyWatcherRoomId = null;
+    let disbursementReplyWatcherRoomId = null;
+    let unsubUsers = null;
+    let unsubLoanSubmission = null;
+    let unsubLoanRoomMessages = null;
+    let unsubDisbursementRoomMessages = null;
+    let unsubFlappyScores = null;
+    let unsubReflexScores = null;
+    let unsubWeeklyLockMeta = null;
+    let unsubWeeklyRankings = null;
+    let weeklyLockInterval = null;
+    let loanTimerInterval = null;
+    let isHandlingReset = false;
+    let isSubmittingLoan = false;
+    let isSendingToDisbursementRoom = false;
+    let isLockingWeeklyRankings = false;
+    let flappyBoardEntries = [];
+    let reflexBoardEntries = [];
+    let lastLockedWeekKey = "";
+    const roomVisibleMeta = {};
+    const unreadByRoom = {};
+    const seenLastMsgByRoom = {};
+    let isInitialRoomsSnapshot = true;
+    let isInitialMessagesSnapshot = true;
+    let toastTimer = null;
+    let pendingToastRoom = null;
+
+    let unsubRooms = null;
+    let unsubMessages = null;
+    const renderedMessageIds = new Set();
+    let renderedMessageList = [];
+    let renderRoomsDebounceTimer = null;
+
+    const fCtx = flappyCanvas ? flappyCanvas.getContext("2d") : null;
+    const FLAPPY_W = 340;
+    const FLAPPY_H = 185;
+    let flappyState = "idle";
+    let flappyBirdY = FLAPPY_H * 0.45;
+    let flappyBirdVy = 0;
+    let flappyScore = 0;
+    let flappyLastScore = 0;
+    let flappyBestScore = 0;
+    let flappyPipes = [];
+    let flappyPipeTimer = 0;
+    let flappyRafId = null;
+    let flappyLastFrameTime = 0;
+
+    let reflexState = "idle";
+    let reflexTimeoutId = null;
+    let reflexStartTime = 0;
+    let reflexBestMs = null;
+    let reflexLastMs = null;
+
+    function formatAuthError(err) {
+      const code = (err && err.code) || "";
+      if (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found") {
+        return "Email atau password tidak sesuai.";
+      }
+      if (code === "auth/email-already-in-use") {
+        return "Email sudah terdaftar. Silakan masuk atau gunakan email lain.";
+      }
+      if (code === "auth/weak-password") {
+        return "Password minimal 6 karakter.";
+      }
+      if (code === "auth/network-request-failed") {
+        return "Koneksi jaringan bermasalah. Periksa koneksi internet Anda.";
+      }
+      if (code === "auth/operation-not-allowed") {
+        return "Metode login Email/Password belum diaktifkan di Firebase Console.";
+      }
+      return (err && err.message) ? err.message : "Autentikasi gagal.";
+    }
+
+    function scheduleRenderChatRooms(rooms) {
+      if (renderRoomsDebounceTimer) clearTimeout(renderRoomsDebounceTimer);
+      renderRoomsDebounceTimer = setTimeout(function () {
+        renderRoomsDebounceTimer = null;
+        renderChatRooms(rooms || cachedRooms);
+      }, 40);
+    }
+
+    function normalizeNameKey(raw) {
+      return String(raw || "").toLowerCase().replace(/\s+/g, " ").trim();
+    }
+
+    function containsResetKeyword(rawText) {
+      return /reset/i.test(String(rawText || ""));
+    }
+
+    function syncResetBlockState() {
+      const hasResetWord = containsResetKeyword(msgInput.value);
+      const shouldBlock = Boolean(!isAdmin() && hasResetWord);
+      isResetBlockedForUser = shouldBlock;
+
+      if (isAdmin() && isAdminReplyingToUser) {
+        sendBtn.disabled = true;
+        replyPreviewBar.classList.remove("reset-warning");
+        cancelReplyBtn.style.display = "";
+        return;
+      }
+
+      if (shouldBlock) {
+        sendBtn.disabled = true;
+        replyPreviewSender.textContent = "Pengiriman dinonaktifkan";
+        replyPreviewText.textContent = 'Kata "reset" terdeteksi. Hapus kata "reset" untuk mengaktifkan kirim.';
+        replyPreviewBar.classList.add("reset-warning");
+        replyPreviewBar.classList.add("visible");
+        cancelReplyBtn.style.display = "none";
+        return;
+      }
+
+      sendBtn.disabled = false;
+      replyPreviewBar.classList.remove("reset-warning");
+      cancelReplyBtn.style.display = "";
+
+      if (selectedReplyTarget) {
+        replyPreviewSender.textContent = "Membalas " + selectedReplyTarget.senderName;
+        replyPreviewText.textContent = selectedReplyTarget.text;
+        replyPreviewBar.classList.add("visible");
+      } else {
+        replyPreviewBar.classList.remove("visible");
+      }
+    }
+
+    msgInput.addEventListener("input", syncResetBlockState);
+
+    function createSubmissionCycleId() {
+      return "cycle_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+    }
+
+    function scrollMessagesToBottom() {
+      if (!messagesBox) return;
+      requestAnimationFrame(function () {
+        messagesBox.scrollTop = messagesBox.scrollHeight;
+      });
+    }
+
+    function syncViewportHeight() {
+      const vv = window.visualViewport;
+      const h = vv ? vv.height : window.innerHeight;
+      const top = vv ? vv.offsetTop : 0;
+      document.documentElement.style.setProperty("--app-height", Math.round(h) + "px");
+      appRoot.style.height = Math.round(h) + "px";
+      appRoot.style.top = Math.round(top) + "px";
+
+      if (activeChat && !roomScreen.classList.contains("hidden-right")) {
+        scrollMessagesToBottom();
+      }
+    }
+
+    syncViewportHeight();
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", syncViewportHeight);
+      window.visualViewport.addEventListener("scroll", syncViewportHeight);
+    }
+    window.addEventListener("resize", syncViewportHeight);
+
+    document.addEventListener("focusin", function (e) {
+      const target = e.target;
+      if (!target || !target.matches || !target.matches("input, textarea, select")) return;
+      syncViewportHeight();
+      if (target === msgInput) {
+        scrollMessagesToBottom();
+      }
+      setTimeout(function () {
+        syncViewportHeight();
+        if (target === msgInput) {
+          scrollMessagesToBottom();
+          if (typeof target.scrollIntoView === "function") {
+            target.scrollIntoView({ block: "nearest", inline: "nearest" });
+          }
+        } else if (typeof target.scrollIntoView === "function") {
+          target.scrollIntoView({ behavior: "auto", block: "center" });
+        }
+      }, 180);
+    });
+
+    function escapeHTML(str) {
+      const div = document.createElement("div");
+      div.textContent = String(str || "");
+      return div.innerHTML;
+    }
+
+    function escapeAttr(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function formatTime(ts) {
+      if (!ts || typeof ts !== "number") return "Baru saja";
+      const d = new Date(ts);
+      if (isNaN(d.getTime())) return "Baru saja";
+      return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+    }
+
+    function formatRupiah(num) {
+      return "Rp " + Number(num || 0).toLocaleString("id-ID");
+    }
+
+    function isAdmin() {
+      return Boolean(currentProfile && currentProfile.role === "admin");
+    }
+
+    function isGameRoom(room) {
+      if (!room) return false;
+      const titleLower = String(room.title || "").toLowerCase().trim();
+      const categoryLower = String(room.category || room.access || "").toLowerCase().trim();
+      return (
+        titleLower === "ruang permainan" ||
+        titleLower.indexOf("permainan") !== -1 ||
+        categoryLower === "permainan" ||
+        categoryLower === "game"
+      );
+    }
+
+    function isDisbursementRoom(room) {
+      if (!room) return false;
+      const titleLower = String(room.title || "").toLowerCase().trim();
+      const categoryLower = String(room.category || room.access || "").toLowerCase().trim();
+      return (
+        titleLower.indexOf("pencairan") !== -1 ||
+        titleLower.indexOf("disbursement") !== -1 ||
+        categoryLower === "pencairan" ||
+        categoryLower === "disbursement"
+      );
+    }
+
+    function isLoanOnlyRoom(room) {
+      if (!room) return false;
+      const titleLower = String(room.title || "").toLowerCase().trim();
+      const categoryLower = String(room.category || room.access || "").toLowerCase().trim();
+      return (
+        titleLower.indexOf("pinjaman") !== -1 ||
+        titleLower.indexOf("loan") !== -1 ||
+        categoryLower === "pinjaman" ||
+        categoryLower === "loan"
+      );
+    }
+
+    function isRestrictedAdminRoom(room) {
+      if (!room) return false;
+      const categoryLower = String(room.category || room.access || "").toLowerCase().trim();
+      return (
+        isGameRoom(room) ||
+        isDisbursementRoom(room) ||
+        isLoanOnlyRoom(room) ||
+        categoryLower === "admin_only"
+      );
+    }
+
+    function isRoomVisibleToCurrentUser(room) {
+      if (!currentProfile || !room) return false;
+      if (isAdmin()) return true;
+      return !isRestrictedAdminRoom(room);
+    }
+
+    function hashString(str) {
+      const s = String(str || "user");
+      let hash = 2166136261;
+      for (let i = 0; i < s.length; i++) {
+        hash ^= s.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      return hash >>> 0;
+    }
+
+    function getUserBubbleTheme(msg, isMine) {
+      const key = String((msg && (msg.senderId || msg.senderName)) || "user");
+      if (msg && msg.senderRole === "admin" && !isMine) {
+        return {
+          bg: "linear-gradient(135deg, rgba(16, 86, 74, 0.92) 0%, rgba(12, 54, 48, 0.96) 100%)",
+          border: "rgba(110, 242, 201, 0.45)",
+          label: "#7bf5cf",
+          quoteBorder: "#00d484",
+          quoteSender: "#a7f3d0"
+        };
+      }
+      const list = isMine ? OUTGOING_BUBBLE_PALETTES : INCOMING_BUBBLE_PALETTES;
+      const idx = hashString(key) % list.length;
+      return list[idx];
+    }
+
+    function isMessageVisibleToCurrentUser(msg) {
+      if (!currentProfile || !msg) return false;
+      if (isAdmin()) return true;
+
+      const isMine = Boolean(msg.senderId && msg.senderId === currentProfile.uid);
+      const isAdminMsg = msg.senderRole === "admin";
+      const hasReply = Boolean(
+        msg.replyTo && (msg.replyTo.id || msg.replyTo.senderName || msg.replyTo.text || msg.replyTo.senderId)
+      );
+
+      if (!isMine && hasReply && msg.replyTo.senderRole === "admin") {
+        return false;
+      }
+
+      if (isAdminMsg && !hasReply) {
+        return true;
+      }
+
+      if (isAdminMsg && hasReply) {
+        return Boolean(msg.replyTo.senderId && msg.replyTo.senderId === currentProfile.uid);
+      }
+
+      return true;
+    }
+
+    function isRoomLastMessageVisibleToCurrentUser(room) {
+      if (!currentProfile || !room) return true;
+      if (isAdmin()) return true;
+
+      if (!room.lastSenderId && !room.lastSenderRole && !room.lastReplyTo) {
+        return true;
+      }
+
+      const syntheticMsg = {
+        senderId: room.lastSenderId || "",
+        senderRole: room.lastSenderRole || "user",
+        replyTo: room.lastReplyTo || null
+      };
+      return isMessageVisibleToCurrentUser(syntheticMsg);
+    }
+
+    function isUserBubbleTarget(msg) {
+      if (!msg) return false;
+      const role = String(msg.senderRole || "user").toLowerCase().trim();
+      const isSelf = Boolean(currentProfile && msg.senderId && msg.senderId === currentProfile.uid);
+      return role !== "admin" && !isSelf;
+    }
+
+    function syncRoomComposerMode() {
+      const inDisbursement = isDisbursementRoom(activeChat);
+      const inLoanRoom = isLoanOnlyRoom(activeChat);
+      const targetIsUser = Boolean(selectedReplyTarget && isUserBubbleTarget(selectedReplyTarget));
+
+      if (!isAdmin() || (!inLoanRoom && !inDisbursement) || !targetIsUser) {
+        isAdminReplyingToUser = false;
+        adminReplyChoiceMode = "none";
+        decisionReplyBar.classList.remove("visible");
+        sendForm.classList.remove("decision-only");
+        msgInput.disabled = false;
+        replyApproveBtn.style.display = "";
+        replyRejectBtn.style.display = "";
+        syncResetBlockState();
+        return;
+      }
+
+      isAdminReplyingToUser = true;
+      msgInput.value = "";
+      msgInput.disabled = true;
+      sendForm.classList.add("decision-only");
+      decisionReplyBar.classList.add("visible");
+      replyPreviewBar.classList.remove("reset-warning");
+      replyPreviewBar.classList.add("visible");
+      cancelReplyBtn.style.display = "";
+
+      if (inDisbursement) {
+        adminReplyChoiceMode = "disbursement_ready";
+        replyApproveBtn.textContent = "Siap";
+        replyApproveBtn.style.display = "";
+        replyRejectBtn.style.display = "none";
+        replyPreviewSender.textContent = "Ruang Pencairan — Balas " + selectedReplyTarget.senderName + " (Hanya: Siap)";
+        replyPreviewText.textContent = selectedReplyTarget.text;
+        return;
+      }
+
+      adminReplyChoiceMode = "loan_decision";
+      replyApproveBtn.textContent = "Setuju";
+      replyRejectBtn.textContent = "Tolak";
+      replyApproveBtn.style.display = "";
+      replyRejectBtn.style.display = "";
+      replyPreviewSender.textContent = "Ruang Pinjaman — Balas " + selectedReplyTarget.senderName + " (Setuju / Tolak)";
+      replyPreviewText.textContent = selectedReplyTarget.text;
+    }
+
+    function setReplyTarget(msg) {
+      if (!msg) {
+        selectedReplyTarget = null;
+        isAdminReplyingToUser = false;
+        adminReplyChoiceMode = "none";
+        msgInput.disabled = false;
+        replyPreviewSender.textContent = "";
+        replyPreviewText.textContent = "";
+        replyPreviewBar.classList.remove("visible");
+        replyPreviewBar.classList.remove("reset-warning");
+        syncRoomComposerMode();
+        return;
+      }
+
+      selectedReplyTarget = {
+        id: msg.id || "",
+        senderId: msg.senderId || "",
+        senderName: msg.senderName || "Pengguna",
+        senderRole: msg.senderRole || "user",
+        text: msg.text || ""
+      };
+
+      syncRoomComposerMode();
+
+      if (!isAdminReplyingToUser && !msgInput.disabled) {
+        requestAnimationFrame(function () {
+          msgInput.focus();
+          scrollMessagesToBottom();
+        });
+      }
+    }
+
+    cancelReplyBtn.addEventListener("click", function () {
+      setReplyTarget(null);
+    });
+
+    function parseResetCommandTarget(rawText) {
+      const trimmed = String(rawText || "").trim();
+      const match = /^(.+?)\s*\/\s*RESET$/i.exec(trimmed);
+      if (!match) return null;
+      const targetName = String(match[1] || "").trim();
+      if (!targetName) return null;
+      return {
+        rawName: targetName,
+        normalizedName: normalizeNameKey(targetName)
+      };
+    }
+
+    function doesProfileMatchResetTarget(profile, targetNameNorm) {
+      if (!profile || !targetNameNorm) return false;
+      const candidates = [
+        profile.displayName,
+        profile.username,
+        profile.email ? profile.email.split("@")[0] : "",
+        profile.uid
+      ];
+      return candidates.some(function (c) {
+        const clean = normalizeNameKey(c);
+        return clean && clean === targetNameNorm;
+      });
+    }
+
+    function doesCommandMatchCurrentUser(targetNameNorm) {
+      return doesProfileMatchResetTarget(currentProfile, targetNameNorm);
+    }
+
+    function findMatchingUserIdsForReset(targetNameNorm) {
+      const matchedIds = [];
+      if (!targetNameNorm) return matchedIds;
+
+      Object.keys(cachedUsers).forEach(function (uid) {
+        const u = cachedUsers[uid] || {};
+        if (doesProfileMatchResetTarget({ uid: uid, ...u }, targetNameNorm)) {
+          matchedIds.push(uid);
+        }
+      });
+
+      if (matchedIds.length === 0 && currentProfile && doesCommandMatchCurrentUser(targetNameNorm)) {
+        matchedIds.push(currentProfile.uid);
+      }
+
+      return matchedIds;
+    }
+
+    async function triggerAdminResetForTarget(resetTarget) {
+      if (!resetTarget || !resetTarget.normalizedName) return;
+      const matchedUids = findMatchingUserIdsForReset(resetTarget.normalizedName);
+      const reasonText = "Status: Direset oleh admin (" + resetTarget.rawName + "/RESET). Kalkulator siap digunakan.";
+
+      if (matchedUids.length > 0) {
+        for (let i = 0; i < matchedUids.length; i++) {
+          const uid = matchedUids[i];
+          const subRef = ref(db, "loanSubmissions/" + uid);
+          await set(subRef, {
+            uid: uid,
+            status: "reset",
+            resetReason: reasonText,
+            resetBy: currentProfile ? currentProfile.uid : "admin",
+            resetAt: serverTimestamp()
+          }).catch(function () {});
+          await remove(subRef).catch(function () {});
+
+          if (currentProfile && currentProfile.uid === uid) {
+            await resetLoanCalculatorForCurrentUser(reasonText);
+          }
+        }
+      } else if (currentProfile && doesCommandMatchCurrentUser(resetTarget.normalizedName)) {
+        await resetLoanCalculatorForCurrentUser(reasonText);
+      }
+    }
+
+    function subscribeUsersDirectory() {
+      if (typeof unsubUsers === "function") unsubUsers();
+      unsubUsers = onValue(ref(db, "users"), function (snapshot) {
+        const map = {};
+        snapshot.forEach(function (child) {
+          map[child.key] = { uid: child.key, ...child.val() };
+        });
+        cachedUsers = map;
+      });
+    }
+
+    async function dispatchChatMessage(rawText, options) {
+      if (!currentProfile || !activeChat || !isRoomVisibleToCurrentUser(activeChat)) return;
+      const text = String(rawText || "").trim();
+      if (!text) return;
+
+      const forceDecisionOnly = Boolean(options && options.forceDecisionOnly);
+      if (forceDecisionOnly && (!isAdmin() || !isAdminReplyingToUser)) return;
+      if (!forceDecisionOnly && isAdmin() && isAdminReplyingToUser) return;
+      if (!forceDecisionOnly && !isAdmin() && containsResetKeyword(text)) {
+        syncResetBlockState();
+        return;
+      }
+
+      const resetTarget = !forceDecisionOnly && isAdmin() ? parseResetCommandTarget(text) : null;
+      const replyPayload = selectedReplyTarget ? { ...selectedReplyTarget } : null;
+      if (!forceDecisionOnly) {
+        msgInput.value = "";
+      }
+      setReplyTarget(null);
+
+      const chatId = activeChat.id;
+      const lastMsgStr = currentProfile.displayName + ": " + text.replace(/\s+/g, " ").trim();
+      seenLastMsgByRoom[chatId] = "pending|" + lastMsgStr;
+
+      const newMsgRef = push(ref(db, "messages/" + chatId));
+      const payload = {
+        text: text,
+        senderId: currentProfile.uid,
+        senderName: currentProfile.displayName,
+        senderRole: currentProfile.role || "user",
+        createdAt: serverTimestamp()
+      };
+      if (replyPayload) {
+        payload.replyTo = replyPayload;
+      }
+      if (resetTarget) {
+        payload.resetTargetName = resetTarget.rawName;
+      }
+
+      await set(newMsgRef, payload);
+      await update(ref(db, "chats/" + chatId), {
+        lastMessage: lastMsgStr,
+        lastSenderId: currentProfile.uid,
+        lastSenderRole: currentProfile.role || "user",
+        lastReplyTo: replyPayload,
+        updatedAt: serverTimestamp()
+      });
+
+      if (resetTarget) {
+        await triggerAdminResetForTarget(resetTarget);
+      }
+    }
+
+    replyApproveBtn.addEventListener("click", function () {
+      if (adminReplyChoiceMode === "disbursement_ready") {
+        dispatchChatMessage("Siap", { forceDecisionOnly: true });
+        return;
+      }
+      if (adminReplyChoiceMode === "loan_decision") {
+        dispatchChatMessage("Setuju", { forceDecisionOnly: true });
+      }
+    });
+
+    replyRejectBtn.addEventListener("click", function () {
+      if (adminReplyChoiceMode === "loan_decision") {
+        dispatchChatMessage("Tolak", { forceDecisionOnly: true });
+      }
+    });
+
+    function playNotificationTone() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(740, ctx.currentTime);
+        gain.gain.setValueAtTime(0.06, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.18);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.19);
+      } catch (e) {}
+    }
+
+    function hideToast() {
+      toastBanner.classList.remove("show");
+      pendingToastRoom = null;
+      if (toastTimer) {
+        clearTimeout(toastTimer);
+        toastTimer = null;
+      }
+    }
+
+    toastCloseBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      hideToast();
+    });
+
+    toastBanner.addEventListener("click", function () {
+      const targetRoom = pendingToastRoom;
+      hideToast();
+      if (targetRoom && isRoomVisibleToCurrentUser(targetRoom) && !isGameRoom(targetRoom)) {
+        switchTab("chat");
+        openChatRoom(targetRoom);
+      }
+    });
+
+    function triggerNewMessageNotification(room, senderName, text) {
+      if (isGameRoom(room)) return;
+      if (!isRoomVisibleToCurrentUser(room)) return;
+      const roomLabel = room && room.title ? room.title : "Ruang Diskusi";
+      const senderLabel = senderName || "Anggota";
+      const singleLineText = String(text || "Pesan baru").replace(/\s+/g, " ").trim();
+      const bodyText = senderLabel ? (senderLabel + ": " + singleLineText) : singleLineText;
+
+      toastTitle.textContent = "Pesan baru di " + roomLabel;
+      toastBody.textContent = bodyText;
+      pendingToastRoom = room || null;
+      toastBanner.classList.add("show");
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(hideToast, 4200);
+
+      playNotificationTone();
+
+      if ("Notification" in window && Notification.permission === "granted" && document.hidden) {
+        try {
+          new Notification("Pesan baru · " + roomLabel, {
+            body: bodyText
+          });
+        } catch (e) {}
+      }
+    }
+
+    function showAuthError(message) {
+      authError.textContent = message;
+      authError.style.display = "block";
+    }
+
+    function clearAuthError() {
+      authError.textContent = "";
+      authError.style.display = "none";
+    }
+
+    function detachLoanSubmissionListeners() {
+      if (typeof unsubLoanSubmission === "function") unsubLoanSubmission();
+      if (typeof unsubLoanRoomMessages === "function") unsubLoanRoomMessages();
+      if (typeof unsubDisbursementRoomMessages === "function") unsubDisbursementRoomMessages();
+      if (loanTimerInterval) {
+        clearInterval(loanTimerInterval);
+        loanTimerInterval = null;
+      }
+      unsubLoanSubmission = null;
+      unsubLoanRoomMessages = null;
+      unsubDisbursementRoomMessages = null;
+      loanReplyWatcherRoomId = null;
+      disbursementReplyWatcherRoomId = null;
+      activeLoanSubmission = null;
+    }
+
+    function detachGameListeners() {
+      [unsubFlappyScores, unsubReflexScores, unsubWeeklyLockMeta, unsubWeeklyRankings].forEach(function (fn) {
+        if (typeof fn === "function") fn();
+      });
+      if (weeklyLockInterval) {
+        clearInterval(weeklyLockInterval);
+        weeklyLockInterval = null;
+      }
+      unsubFlappyScores = null;
+      unsubReflexScores = null;
+      unsubWeeklyLockMeta = null;
+      unsubWeeklyRankings = null;
+    }
+
+    function detachAllListeners() {
+      [unsubMessages, unsubRooms, unsubUsers].forEach(function (fn) {
+        if (typeof fn === "function") fn();
+      });
+      if (renderRoomsDebounceTimer) {
+        clearTimeout(renderRoomsDebounceTimer);
+        renderRoomsDebounceTimer = null;
+      }
+      renderedMessageIds.clear();
+      renderedMessageList = [];
+      unsubMessages = null;
+      unsubRooms = null;
+      unsubUsers = null;
+      detachLoanSubmissionListeners();
+      detachGameListeners();
+      isInitialRoomsSnapshot = true;
+      isInitialMessagesSnapshot = true;
+    }
+
+    logoutBtn.addEventListener("click", async function () {
+      hideToast();
+      if (typeof unsubMessages === "function") {
+        unsubMessages();
+        unsubMessages = null;
+      }
+      renderedMessageIds.clear();
+      renderedMessageList = [];
+      setReplyTarget(null);
+      activeChat = null;
+      roomScreen.classList.add("hidden-right");
+      mainScreen.classList.remove("hidden-left");
+
+      logoutBtn.disabled = true;
+      try {
+        await signOut(auth);
+        detachAllListeners();
+        currentProfile = null;
+        mainScreen.classList.add("hidden-right");
+        roomScreen.classList.add("hidden-right");
+        loginScreen.classList.remove("hidden-auth");
+      } catch (err) {
+        showAuthError("Gagal keluar dari akun: " + (err && err.message ? err.message : "Coba lagi."));
+        mainScreen.classList.add("hidden-right");
+        roomScreen.classList.add("hidden-right");
+        loginScreen.classList.remove("hidden-auth");
+      } finally {
+        logoutBtn.disabled = false;
+      }
+    });
+
+    function updateFabVisibility() {
+      newRoomBtn.classList.toggle("visible", Boolean(currentProfile && isAdmin() && activeTab === "chat"));
+    }
+
+    function applyRoleUI() {
+      if (selectedReplyTarget) {
+        setReplyTarget(selectedReplyTarget);
+      } else {
+        syncRoomComposerMode();
+      }
+      updateFabVisibility();
+      renderChatRooms(cachedRooms);
+    }
+
+    function switchTab(tabName) {
+      activeTab = tabName;
+      tabButtons.forEach(function (btn) {
+        btn.classList.toggle("active", btn.getAttribute("data-tab") === tabName);
+      });
+      tabChat.classList.toggle("active", tabName === "chat");
+      tabFinance.classList.toggle("active", tabName === "finance");
+      tabGame.classList.toggle("active", tabName === "game");
+
+      if (tabName === "chat") headerTitle.textContent = "Chat";
+      else if (tabName === "finance") headerTitle.textContent = "Finance";
+      else if (tabName === "game") {
+        headerTitle.textContent = "Game";
+        drawFlappyScene();
+      }
+
+      updateFabVisibility();
+    }
+
+    tabButtons.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        switchTab(btn.getAttribute("data-tab"));
+      });
+    });
+
+    toggleRegisterBtn.addEventListener("click", function () {
+      isRegisterMode = !isRegisterMode;
+      clearAuthError();
+      displayNameGroup.style.display = isRegisterMode ? "block" : "none";
+      authTitle.textContent = isRegisterMode ? "Daftar Akun" : "Masuk Aplikasi";
+      submitAuthBtn.textContent = isRegisterMode ? "Daftar & Masuk" : "Masuk";
+      toggleRegisterBtn.textContent = isRegisterMode
+        ? "Sudah punya akun? Masuk"
+        : "Belum punya akun? Daftar";
+    });
+
+    async function ensureUserProfile(fbUser, customName) {
+      const userRef = ref(db, "users/" + fbUser.uid);
+      const snap = await get(userRef);
+      if (snap.exists()) {
+        const existing = { uid: fbUser.uid, ...snap.val() };
+        if (customName && !existing.displayName) {
+          existing.displayName = customName;
+          await update(userRef, { displayName: customName }).catch(function () {});
+        }
+        cachedUsers[fbUser.uid] = existing;
+        return existing;
+      }
+      const fallbackName = customName || (fbUser.email ? fbUser.email.split("@")[0] : "Pengguna");
+      const profile = {
+        uid: fbUser.uid,
+        email: fbUser.email || "",
+        displayName: fallbackName,
+        role: "user",
+        createdAt: serverTimestamp()
+      };
+      await set(userRef, profile);
+      cachedUsers[fbUser.uid] = profile;
+      return profile;
+    }
+
+    loginForm.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      clearAuthError();
+      const email = emailInput.value.trim();
+      const password = passwordInput.value;
+      const customName = displayNameInput.value.trim();
+      if (!email || !password) return;
+
+      if ("Notification" in window && Notification.permission === "default") {
+        try {
+          await Notification.requestPermission();
+        } catch (err) {}
+      }
+
+      submitAuthBtn.disabled = true;
+      try {
+        if (isRegisterMode) {
+          await createUserWithEmailAndPassword(auth, email, password);
+          displayNameInput.value = "";
+        } else {
+          await signInWithEmailAndPassword(auth, email, password);
+        }
+      } catch (err) {
+        showAuthError(formatAuthError(err));
+      } finally {
+        submitAuthBtn.disabled = false;
+      }
+    });
+
+    function getLocalDateKey(dateObj) {
+      const d = dateObj || new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return y + "-" + m + "-" + day;
+    }
+
+    function getCurrentSundayLockWindow(nowDate) {
+      const d = nowDate || new Date();
+      const isSunday = d.getDay() === 0;
+      const isAfterThreeAm = d.getHours() >= 3;
+      if (!isSunday || !isAfterThreeAm) {
+        return null;
+      }
+      const dateKey = getLocalDateKey(d);
+      return {
+        weekKey: "sunday0300_" + dateKey,
+        label: "Minggu 03:00 · " + dateKey
+      };
+    }
+
+    function resetLocalGameScoresAfterLock() {
+      stopFlappyLoop();
+      flappyState = "idle";
+      flappyBirdY = FLAPPY_H * 0.45;
+      flappyBirdVy = 0;
+      flappyScore = 0;
+      flappyLastScore = 0;
+      flappyBestScore = 0;
+      flappyPipes = [];
+      flappyPipeTimer = 0;
+      flappyBestBadge.textContent = "Terbaik: 0";
+      flappyFeedback.textContent = "Skor direset setelah penguncian rangking mingguan (Minggu 03:00).";
+      drawFlappyScene();
+
+      if (reflexTimeoutId) {
+        clearTimeout(reflexTimeoutId);
+        reflexTimeoutId = null;
+      }
+      reflexState = "idle";
+      reflexBestMs = null;
+      reflexLastMs = null;
+      reflexBestBadge.textContent = "Terbaik: -";
+      setReflexPadVisual("idle", "Mulai Tes Refleks", "Ketuk untuk mulai menunggu sinyal hijau");
+      reflexFeedback.textContent = "Skor refleks direset setelah penguncian rangking mingguan (Minggu 03:00).";
+    }
+
+    function buildRankedFlappyList(rawMap) {
+      const arr = [];
+      Object.keys(rawMap || {}).forEach(function (uid) {
+        const item = rawMap[uid] || {};
+        const scoreVal = Number(item.score);
+        if (!isNaN(scoreVal) && scoreVal >= 0) {
+          arr.push({
+            uid: uid,
+            name: item.name || "Pemain",
+            score: scoreVal,
+            updatedAt: Number(item.updatedAt || 0)
+          });
+        }
+      });
+      arr.sort(function (a, b) {
+        if (b.score !== a.score) return b.score - a.score;
+        return a.updatedAt - b.updatedAt;
+      });
+      return arr.map(function (entry, idx) {
+        return {
+          rank: idx + 1,
+          uid: entry.uid,
+          name: entry.name,
+          score: entry.score
+        };
+      });
+    }
+
+    function buildRankedReflexList(rawMap) {
+      const arr = [];
+      Object.keys(rawMap || {}).forEach(function (uid) {
+        const item = rawMap[uid] || {};
+        const msVal = Number(item.bestMs);
+        if (!isNaN(msVal) && msVal > 0) {
+          arr.push({
+            uid: uid,
+            name: item.name || "Pemain",
+            bestMs: msVal,
+            updatedAt: Number(item.updatedAt || 0)
+          });
+        }
+      });
+      arr.sort(function (a, b) {
+        if (a.bestMs !== b.bestMs) return a.bestMs - b.bestMs;
+        return a.updatedAt - b.updatedAt;
+      });
+      return arr.map(function (entry, idx) {
+        return {
+          rank: idx + 1,
+          uid: entry.uid,
+          name: entry.name,
+          bestMs: entry.bestMs
+        };
+      });
+    }
+
+    function renderScoreboardList(containerEl, entries, mode, emptyMessage) {
+      if (!containerEl) return;
+      containerEl.innerHTML = "";
+      if (!entries || entries.length === 0) {
+        containerEl.innerHTML = '<div class="scoreboard-empty">' + escapeHTML(emptyMessage) + "</div>";
+        return;
+      }
+      const frag = document.createDocumentFragment();
+      entries.forEach(function (item, idx) {
+        const rankNum = item.rank || (idx + 1);
+        const valueText = mode === "reflex"
+          ? (Number(item.bestMs || 0) + " ms")
+          : (Number(item.score || 0) + " poin");
+
+        const row = document.createElement("div");
+        row.className = "scoreboard-item";
+        row.innerHTML =
+          '<div class="scoreboard-player"><span class="scoreboard-rank">#' + escapeHTML(String(rankNum)) + "</span>" + escapeHTML(item.name || "Pemain") + "</div>" +
+          '<span class="scoreboard-val">' + escapeHTML(valueText) + "</span>";
+        frag.appendChild(row);
+      });
+      containerEl.appendChild(frag);
+    }
+
+    async function checkAndRunWeeklyLockAtSundayThreeAm() {
+      if (!currentProfile || isLockingWeeklyRankings) return;
+      const windowInfo = getCurrentSundayLockWindow(new Date());
+      if (!windowInfo) return;
+
+      if (lastLockedWeekKey === windowInfo.weekKey) {
+        return;
+      }
+
+      isLockingWeeklyRankings = true;
+      try {
+        const metaSnap = await get(ref(db, "weeklyLockMeta"));
+        const metaVal = metaSnap.exists() ? (metaSnap.val() || {}) : {};
+        if (metaVal.lastLockedWeekKey === windowInfo.weekKey) {
+          lastLockedWeekKey = windowInfo.weekKey;
+          resetLocalGameScoresAfterLock();
+          return;
+        }
+
+        const [flappySnap, reflexSnap] = await Promise.all([
+          get(ref(db, "gameScores/flappy")),
+          get(ref(db, "gameScores/reflex"))
+        ]);
+
+        const rankedFlappy = buildRankedFlappyList(flappySnap.exists() ? flappySnap.val() : {});
+        const rankedReflex = buildRankedReflexList(reflexSnap.exists() ? reflexSnap.val() : {});
+
+        await set(ref(db, "weeklyRankings/" + windowInfo.weekKey), {
+          weekKey: windowInfo.weekKey,
+          label: windowInfo.label,
+          locked: true,
+          lockedAt: serverTimestamp(),
+          lockedByUid: currentProfile.uid,
+          flappy: rankedFlappy,
+          reflex: rankedReflex
+        });
+
+        await Promise.all([
+          remove(ref(db, "gameScores/flappy")).catch(function () {}),
+          remove(ref(db, "gameScores/reflex")).catch(function () {})
+        ]);
+
+        await set(ref(db, "weeklyLockMeta"), {
+          lastLockedWeekKey: windowInfo.weekKey,
+          lastLockedLabel: windowInfo.label,
+          lastLockedAt: serverTimestamp()
+        });
+
+        lastLockedWeekKey = windowInfo.weekKey;
+        resetLocalGameScoresAfterLock();
+        weeklyLockStatusBox.innerHTML =
+          "<strong>Rangking Mingguan Terkunci (" + escapeHTML(windowInfo.label) + "):</strong> Skor game telah dikunci dan direset otomatis.";
+      } catch (e) {
+      } finally {
+        isLockingWeeklyRankings = false;
+      }
+    }
+
+    function subscribeGameBoardsAndWeeklyLock() {
+      detachGameListeners();
+
+      unsubFlappyScores = onValue(ref(db, "gameScores/flappy"), function (snapshot) {
+        const raw = snapshot.exists() ? snapshot.val() : {};
+        flappyBoardEntries = buildRankedFlappyList(raw);
+        renderScoreboardList(
+          flappyScoreboardList,
+          flappyBoardEntries,
+          "flappy",
+          "Belum ada skor Flappy Emerald terkirim."
+        );
+      });
+
+      unsubReflexScores = onValue(ref(db, "gameScores/reflex"), function (snapshot) {
+        const raw = snapshot.exists() ? snapshot.val() : {};
+        reflexBoardEntries = buildRankedReflexList(raw);
+        renderScoreboardList(
+          reflexScoreboardList,
+          reflexBoardEntries,
+          "reflex",
+          "Belum ada skor Refleks Cepat terkirim."
+        );
+      });
+
+      unsubWeeklyRankings = onValue(ref(db, "weeklyRankings"), function (snapshot) {
+        let latestRecord = null;
+        snapshot.forEach(function (child) {
+          const val = child.val() || {};
+          if (!latestRecord || String(val.weekKey || child.key) > String(latestRecord.weekKey || "")) {
+            latestRecord = { weekKey: child.key, ...val };
+          }
+        });
+
+        if (!latestRecord) {
+          lockedWeekLabel.textContent = "Belum ada";
+          renderScoreboardList(lockedFlappyList, [], "flappy", "Belum ada rangking mingguan yang dikunci.");
+          renderScoreboardList(lockedReflexList, [], "reflex", "Belum ada rangking mingguan yang dikunci.");
+          return;
+        }
+
+        lockedWeekBadge.textContent = "Terkunci";
+        lockedWeekLabel.textContent = latestRecord.label || latestRecord.weekKey;
+        renderScoreboardList(
+          lockedFlappyList,
+          Array.isArray(latestRecord.flappy) ? latestRecord.flappy : [],
+          "flappy",
+          "Tidak ada skor Flappy pada periode terkunci."
+        );
+        renderScoreboardList(
+          lockedReflexList,
+          Array.isArray(latestRecord.reflex) ? latestRecord.reflex : [],
+          "reflex",
+          "Tidak ada skor Refleks pada periode terkunci."
+        );
+      });
+
+      unsubWeeklyLockMeta = onValue(ref(db, "weeklyLockMeta"), function (snapshot) {
+        const meta = snapshot.exists() ? (snapshot.val() || {}) : {};
+        if (meta.lastLockedWeekKey) {
+          lastLockedWeekKey = String(meta.lastLockedWeekKey);
+          const windowInfo = getCurrentSundayLockWindow(new Date());
+          if (windowInfo && windowInfo.weekKey === lastLockedWeekKey) {
+            resetLocalGameScoresAfterLock();
+          }
+          weeklyLockStatusBox.innerHTML =
+            "<strong>Rangking Mingguan:</strong> Terkunci terakhir pada <strong>" +
+            escapeHTML(meta.lastLockedLabel || meta.lastLockedWeekKey) +
+            "</strong> · Reset otomatis setiap Minggu 03.00.";
+        }
+      });
+
+      checkAndRunWeeklyLockAtSundayThreeAm();
+      weeklyLockInterval = setInterval(checkAndRunWeeklyLockAtSundayThreeAm, 120000);
+    }
+
+    function stopFlappyLoop() {
+      if (flappyRafId) {
+        cancelAnimationFrame(flappyRafId);
+        flappyRafId = null;
+      }
+      flappyLastFrameTime = 0;
+    }
+
+    function resetFlappyGame(statusMsg) {
+      stopFlappyLoop();
+      flappyState = "idle";
+      flappyBirdY = FLAPPY_H * 0.45;
+      flappyBirdVy = 0;
+      flappyScore = 0;
+      flappyPipes = [];
+      flappyPipeTimer = 0;
+      flappyFeedback.textContent = statusMsg || "Skor saat ini: 0 · Ketuk kanvas atau tekan Spasi untuk terbang.";
+      drawFlappyScene();
+    }
+
+    function spawnFlappyPipe() {
+      const gapHeight = 58;
+      const minTop = 18;
+      const maxTop = FLAPPY_H - gapHeight - 24;
+      const topHeight = minTop + Math.random() * Math.max(12, maxTop - minTop);
+      flappyPipes.push({
+        x: FLAPPY_W + 10,
+        width: 34,
+        topHeight: topHeight,
+        gapHeight: gapHeight,
+        passed: false
+      });
+    }
+
+    function finishFlappyGame(reason) {
+      stopFlappyLoop();
+      flappyState = "gameover";
+      flappyLastScore = flappyScore;
+      if (flappyScore > flappyBestScore) {
+        flappyBestScore = flappyScore;
+        flappyBestBadge.textContent = "Terbaik: " + flappyBestScore;
+      }
+      flappyFeedback.textContent =
+        reason + " Skor akhir: " + flappyScore + " (Terbaik: " + flappyBestScore + "). Ketuk kanvas untuk main lagi atau klik Kirim Skor Flappy.";
+      drawFlappyScene();
+    }
+
+    function stepFlappyGame(now) {
+      if (flappyState !== "playing") return;
+      if (!flappyLastFrameTime) flappyLastFrameTime = now;
+      const dt = Math.min(0.04, Math.max(0.001, (now - flappyLastFrameTime) / 1000));
+      flappyLastFrameTime = now;
+
+      const gravity = 430;
+      flappyBirdVy += gravity * dt;
+      flappyBirdY += flappyBirdVy * dt;
+
+      const birdX = 66;
+      const birdR = 10;
+      const groundY = FLAPPY_H - 12;
+
+      if (flappyBirdY - birdR <= 0) {
+        flappyBirdY = birdR;
+        flappyBirdVy = 0;
+      }
+      if (flappyBirdY + birdR >= groundY) {
+        flappyBirdY = groundY - birdR;
+        finishFlappyGame("Menabrak tanah!");
+        return;
+      }
+
+      flappyPipeTimer += dt;
+      if (flappyPipeTimer >= 1.35) {
+        flappyPipeTimer = 0;
+        spawnFlappyPipe();
+      }
+
+      const pipeSpeed = 118;
+      for (let i = flappyPipes.length - 1; i >= 0; i--) {
+        const p = flappyPipes[i];
+        p.x -= pipeSpeed * dt;
+
+        if (!p.passed && p.x + p.width < birdX) {
+          p.passed = true;
+          flappyScore += 1;
+          flappyFeedback.textContent = "Skor saat ini: " + flappyScore + " · Terus terbang melewati celah pipa!";
+        }
+
+        const withinX = birdX + birdR - 2 > p.x && birdX - birdR + 2 < p.x + p.width;
+        if (withinX) {
+          const hitTop = flappyBirdY - birdR + 2 < p.topHeight;
+          const hitBottom = flappyBirdY + birdR - 2 > p.topHeight + p.gapHeight;
+          if (hitTop || hitBottom) {
+            finishFlappyGame("Menabrak pipa!");
+            return;
+          }
+        }
+
+        if (p.x + p.width < -20) {
+          flappyPipes.splice(i, 1);
+        }
+      }
+
+      drawFlappyScene();
+      flappyRafId = requestAnimationFrame(stepFlappyGame);
+    }
+
+    function flapFlappyBird() {
+      if (flappyState === "gameover") {
+        resetFlappyGame();
+      }
+      if (flappyState === "idle") {
+        flappyState = "playing";
+        flappyPipes = [];
+        flappyPipeTimer = 0;
+        spawnFlappyPipe();
+        flappyLastFrameTime = performance.now();
+        flappyRafId = requestAnimationFrame(stepFlappyGame);
+      }
+      flappyBirdVy = -168;
+      flappyFeedback.textContent = "Skor saat ini: " + flappyScore + " · Ketuk lagi untuk menjaga ketinggian.";
+    }
+
+    function drawFlappyScene() {
+      if (!fCtx) return;
+      const groundY = FLAPPY_H - 12;
+
+      const bgGrad = fCtx.createLinearGradient(0, 0, 0, groundY);
+      bgGrad.addColorStop(0, "#073b34");
+      bgGrad.addColorStop(1, "#0d574c");
+      fCtx.fillStyle = bgGrad;
+      fCtx.fillRect(0, 0, FLAPPY_W, FLAPPY_H);
+
+      flappyPipes.forEach(function (p) {
+        const pipeGrad = fCtx.createLinearGradient(p.x, 0, p.x + p.width, 0);
+        pipeGrad.addColorStop(0, "#00b872");
+        pipeGrad.addColorStop(1, "#007a4d");
+        fCtx.fillStyle = pipeGrad;
+        fCtx.fillRect(p.x, 0, p.width, p.topHeight);
+
+        const bottomY = p.topHeight + p.gapHeight;
+        fCtx.fillRect(p.x, bottomY, p.width, groundY - bottomY);
+      });
+
+      fCtx.fillStyle = "#064e3b";
+      fCtx.fillRect(0, groundY, FLAPPY_W, FLAPPY_H - groundY);
+
+      const birdX = 66;
+      fCtx.beginPath();
+      fCtx.arc(birdX, flappyBirdY, 10, 0, Math.PI * 2);
+      fCtx.fillStyle = "#6ef2c9";
+      fCtx.fill();
+      fCtx.lineWidth = 2;
+      fCtx.strokeStyle = "#021610";
+      fCtx.stroke();
+
+      fCtx.beginPath();
+      fCtx.arc(birdX + 4, flappyBirdY - 2, 2.2, 0, Math.PI * 2);
+      fCtx.fillStyle = "#021610";
+      fCtx.fill();
+
+      fCtx.fillStyle = "#f3fffb";
+      fCtx.font = "700 13px -apple-system, sans-serif";
+      fCtx.fillText("Skor: " + flappyScore, 12, 20);
+
+      if (flappyState === "idle") {
+        fCtx.fillStyle = "rgba(243, 255, 251, 0.88)";
+        fCtx.font = "600 12px -apple-system, sans-serif";
+        fCtx.fillText("Ketuk / Spasi untuk mulai", 96, FLAPPY_H / 2);
+      } else if (flappyState === "gameover") {
+        fCtx.fillStyle = "#fecaca";
+        fCtx.font = "700 13px -apple-system, sans-serif";
+        fCtx.fillText("Game Over · Skor " + flappyScore, 98, FLAPPY_H / 2);
+      }
+    }
+
+    if (flappyCanvas) {
+      flappyCanvas.addEventListener("click", flapFlappyBird);
+    }
+    document.addEventListener("keydown", function (e) {
+      if (e.code === "Space" && activeTab === "game" && document.activeElement !== msgInput) {
+        e.preventDefault();
+        flapFlappyBird();
+      }
+    });
+    drawFlappyScene();
+
+    function setReflexPadVisual(mode, mainLabel, subLabel) {
+      reflexState = mode;
+      reflexPadBtn.classList.remove("waiting", "ready");
+      if (mode === "waiting") reflexPadBtn.classList.add("waiting");
+      if (mode === "ready") reflexPadBtn.classList.add("ready");
+      reflexPadBtn.innerHTML =
+        "<span>" + escapeHTML(mainLabel) + "</span>" +
+        '<span class="reflex-sub">' + escapeHTML(subLabel) + "</span>";
+    }
+
+    reflexPadBtn.addEventListener("click", function () {
+      if (reflexState === "idle") {
+        setReflexPadVisual("waiting", "Tunggu...", "Jangan ketuk sebelum warna berubah menjadi hijau");
+        reflexFeedback.textContent = "Menunggu sinyal hijau...";
+        const delay = 1100 + Math.floor(Math.random() * 2200);
+        reflexTimeoutId = setTimeout(function () {
+          reflexStartTime = performance.now();
+          setReflexPadVisual("ready", "KETUK SEKARANG!", "Sinyal hijau aktif!");
+        }, delay);
+        return;
+      }
+
+      if (reflexState === "waiting") {
+        if (reflexTimeoutId) {
+          clearTimeout(reflexTimeoutId);
+          reflexTimeoutId = null;
+        }
+        setReflexPadVisual("idle", "Terlalu Cepat! Coba Lagi", "Ketuk untuk mengulang tes refleks");
+        reflexFeedback.textContent = "Terlalu cepat! Tunggu hingga tombol berwarna hijau.";
+        return;
+      }
+
+      if (reflexState === "ready") {
+        const elapsed = Math.max(1, Math.round(performance.now() - reflexStartTime));
+        reflexLastMs = elapsed;
+        if (reflexBestMs === null || elapsed < reflexBestMs) {
+          reflexBestMs = elapsed;
+          reflexBestBadge.textContent = "Terbaik: " + reflexBestMs + " ms";
+        }
+        setReflexPadVisual("idle", "Main Lagi", "Ketuk untuk memulai ronde refleks berikutnya");
+        reflexFeedback.textContent = "Waktu reaksi Anda: " + elapsed + " ms. Klik Kirim Skor Refleks untuk memperbarui papan skor.";
+      }
+    });
+
+    sendFlappyScoreBtn.addEventListener("click", async function () {
+      if (!currentProfile) {
+        flappyFeedback.textContent = "Silakan login terlebih dahulu untuk mengirim skor Flappy Emerald.";
+        return;
+      }
+      const candidateScore = Math.max(flappyScore, flappyLastScore, flappyBestScore);
+      if (candidateScore <= 0) {
+        flappyFeedback.textContent = "Mainkan Flappy Emerald hingga meraih skor lebih dari 0 sebelum mengirim.";
+        return;
+      }
+
+      sendFlappyScoreBtn.disabled = true;
+      try {
+        const existingSnap = await get(ref(db, "gameScores/flappy/" + currentProfile.uid));
+        const prevVal = existingSnap.exists() ? Number(existingSnap.val().score || 0) : 0;
+        const nextBest = Math.max(prevVal, candidateScore);
+
+        await set(ref(db, "gameScores/flappy/" + currentProfile.uid), {
+          uid: currentProfile.uid,
+          name: currentProfile.displayName,
+          score: nextBest,
+          latestScore: candidateScore,
+          updatedAt: serverTimestamp()
+        });
+
+        flappyFeedback.textContent = "Skor Flappy Emerald (" + nextBest + " poin) dikirim ke papan skor Flappy Emerald.";
+      } catch (err) {
+        flappyFeedback.textContent = "Gagal mengirim skor Flappy (" + (err && err.message ? err.message : "Periksa koneksi/Rules") + ").";
+      } finally {
+        sendFlappyScoreBtn.disabled = false;
+      }
+    });
+
+    sendReflexScoreBtn.addEventListener("click", async function () {
+      if (!currentProfile) {
+        reflexFeedback.textContent = "Silakan login terlebih dahulu untuk mengirim skor Refleks Cepat.";
+        return;
+      }
+      const candidateMs = reflexBestMs !== null ? reflexBestMs : reflexLastMs;
+      if (candidateMs === null || isNaN(Number(candidateMs)) || Number(candidateMs) <= 0) {
+        reflexFeedback.textContent = "Selesaikan tes Refleks Cepat terlebih dahulu sebelum mengirim skor.";
+        return;
+      }
+
+      sendReflexScoreBtn.disabled = true;
+      try {
+        const existingSnap = await get(ref(db, "gameScores/reflex/" + currentProfile.uid));
+        const prevMs = existingSnap.exists() ? Number(existingSnap.val().bestMs || 0) : 0;
+        const nextBestMs = prevMs > 0 ? Math.min(prevMs, Number(candidateMs)) : Number(candidateMs);
+
+        await set(ref(db, "gameScores/reflex/" + currentProfile.uid), {
+          uid: currentProfile.uid,
+          name: currentProfile.displayName,
+          bestMs: nextBestMs,
+          latestMs: Number(candidateMs),
+          updatedAt: serverTimestamp()
+        });
+
+        reflexFeedback.textContent = "Skor Refleks Cepat (" + nextBestMs + " ms) dikirim ke papan skor Refleks Cepat.";
+      } catch (err) {
+        reflexFeedback.textContent = "Gagal mengirim skor Refleks (" + (err && err.message ? err.message : "Periksa koneksi/Rules") + ").";
+      } finally {
+        sendReflexScoreBtn.disabled = false;
+      }
+    });
+
+    async function refreshRoomVisibleFallback(roomId) {
+      try {
+        const snap = await get(query(ref(db, "messages/" + roomId), limitToLast(20)));
+        const visibleMsgs = [];
+        snap.forEach(function (child) {
+          const m = { id: child.key, ...child.val() };
+          if (isMessageVisibleToCurrentUser(m)) {
+            visibleMsgs.push(m);
+          }
+        });
+        visibleMsgs.sort(function (a, b) {
+          return (a.createdAt || 0) - (b.createdAt || 0);
+        });
+        if (visibleMsgs.length > 0) {
+          const lastVis = visibleMsgs[visibleMsgs.length - 1];
+          roomVisibleMeta[roomId] = {
+            lastMessage: (lastVis.senderName ? lastVis.senderName + ": " : "") + String(lastVis.text || "").replace(/\s+/g, " ").trim(),
+            updatedAt: lastVis.createdAt || 0
+          };
+        } else {
+          roomVisibleMeta[roomId] = {
+            lastMessage: "Belum ada pesan",
+            updatedAt: 0
+          };
+        }
+        scheduleRenderChatRooms(cachedRooms);
+      } catch (e) {}
+    }
+
+    function subscribeRooms() {
+      if (typeof unsubRooms === "function") unsubRooms();
+      isInitialRoomsSnapshot = true;
+
+      const roomsRef = ref(db, "chats");
+      unsubRooms = onValue(roomsRef, function (snapshot) {
+        const list = [];
+        snapshot.forEach(function (child) {
+          list.push({ id: child.key, ...child.val() });
+        });
+        list.sort(function (a, b) {
+          return (b.updatedAt || 0) - (a.updatedAt || 0);
+        });
+
+        const visibleRooms = list.filter(isRoomVisibleToCurrentUser);
+
+        if (activeChat && !isRoomVisibleToCurrentUser(activeChat)) {
+          if (typeof unsubMessages === "function") {
+            unsubMessages();
+            unsubMessages = null;
+          }
+          setReplyTarget(null);
+          activeChat = null;
+          roomScreen.classList.add("hidden-right");
+          mainScreen.classList.remove("hidden-left");
+        }
+
+        visibleRooms.forEach(function (room) {
+          const mutedRoom = isGameRoom(room);
+          if (mutedRoom) {
+            unreadByRoom[room.id] = 0;
+          }
+
+          const lastVisible = isRoomLastMessageVisibleToCurrentUser(room);
+          if (!lastVisible) {
+            refreshRoomVisibleFallback(room.id);
+          } else {
+            delete roomVisibleMeta[room.id];
+          }
+
+          const sig = String(room.updatedAt || "") + "|" + String(room.lastMessage || "");
+          const prevSig = seenLastMsgByRoom[room.id];
+
+          if (!mutedRoom && !isInitialRoomsSnapshot && prevSig && prevSig !== sig && room.lastMessage && lastVisible) {
+            const isViewingThisRoom = activeChat && activeChat.id === room.id && !roomScreen.classList.contains("hidden-right");
+            const sentByMe =
+              (currentProfile && room.lastSenderId && room.lastSenderId === currentProfile.uid) ||
+              (currentProfile && String(room.lastMessage).indexOf(currentProfile.displayName + ": ") === 0);
+
+            if (!isViewingThisRoom && !sentByMe) {
+              unreadByRoom[room.id] = (unreadByRoom[room.id] || 0) + 1;
+              triggerNewMessageNotification(room, "", room.lastMessage);
+            }
+          }
+          seenLastMsgByRoom[room.id] = sig;
+        });
+
+        isInitialRoomsSnapshot = false;
+        cachedRooms = list;
+        if (activeLoanSubmission && ACTIVE_LOAN_STATUSES.indexOf(activeLoanSubmission.status) !== -1) {
+          const targetRoomId = activeLoanSubmission.roomId || (function () {
+            const found = cachedRooms.find(function (r) {
+              return String(r.title || "").trim().toUpperCase() === TARGET_LOAN_ROOM_TITLE;
+            });
+            return found ? found.id : null;
+          })();
+          if (targetRoomId) {
+            attachLoanRoomReplyWatcher(targetRoomId);
+          }
+
+          const disburseRoomId = activeLoanSubmission.disbursementRoomId || (function () {
+            const found = cachedRooms.find(isDisbursementRoom);
+            return found ? found.id : null;
+          })();
+          if (disburseRoomId && activeLoanSubmission.status === "approved") {
+            attachDisbursementRoomReplyWatcher(disburseRoomId);
+          }
+        }
+        renderChatRooms(cachedRooms);
+      }, function (err) {
+        chatListEl.innerHTML = '<div class="empty-state">Gagal memuat ruang chat: ' + escapeHTML(err.message) + "</div>";
+      });
+    }
+
+    function renderChatRooms(rooms) {
+      const visibleRooms = (rooms || []).filter(isRoomVisibleToCurrentUser);
+      if (visibleRooms.length === 0) {
+        chatListEl.innerHTML = '<div class="empty-state">Belum ada ruang diskusi.</div>';
+        return;
+      }
+      const frag = document.createDocumentFragment();
+      visibleRooms.forEach(function (room) {
+        const title = room.title || "Ruang Diskusi";
+        const iconCfg = getRoomIconConfig(title);
+        const unread = isGameRoom(room) ? 0 : (unreadByRoom[room.id] || 0);
+        const badgeHtml = unread > 0
+          ? '<span class="unread-badge">' + escapeHTML(String(unread)) + "</span>"
+          : "";
+
+        const lastVisible = isRoomLastMessageVisibleToCurrentUser(room);
+        const fallback = roomVisibleMeta[room.id];
+        const rawPreview = lastVisible
+          ? (room.lastMessage || "Belum ada pesan")
+          : (fallback ? fallback.lastMessage : "Belum ada pesan");
+        const previewText = String(rawPreview).replace(/\s+/g, " ").trim();
+        const previewTime = lastVisible
+          ? room.updatedAt
+          : (fallback ? fallback.updatedAt : room.updatedAt);
+
+        const row = document.createElement("div");
+        row.className = "chat-row";
+        row.innerHTML =
+          '<div class="avatar" style="background:' + escapeAttr(iconCfg.tintBg) + ";border-color:" + escapeAttr(iconCfg.tintBorder) + ';">' + iconCfg.svg + "</div>" +
+          '<div class="chat-body">' +
+            '<div class="chat-row-top">' +
+              '<span class="chat-title">' + escapeHTML(title) + "</span>" +
+              '<div class="chat-row-right">' +
+                '<span class="chat-time">' + escapeHTML(formatTime(previewTime)) + "</span>" +
+                badgeHtml +
+              "</div>" +
+            "</div>" +
+            '<div class="chat-last-msg">' + escapeHTML(previewText) + "</div>" +
+          "</div>";
+        row.addEventListener("click", function () {
+          openChatRoom(room);
+        });
+        frag.appendChild(row);
+      });
+      chatListEl.innerHTML = "";
+      chatListEl.appendChild(frag);
+    }
+
+    newRoomBtn.addEventListener("click", async function () {
+      if (!currentProfile || !isAdmin()) return;
+      const title = prompt("Masukkan nama ruang diskusi baru (Khusus Admin):");
+      if (!title || !title.trim()) return;
+      const cleanTitle = title.trim();
+      const lowerTitle = cleanTitle.toLowerCase();
+      let category = "general";
+      if (lowerTitle.indexOf("permainan") !== -1 || lowerTitle.indexOf("game") !== -1) {
+        category = "permainan";
+      } else if (lowerTitle.indexOf("pencairan") !== -1 || lowerTitle.indexOf("disbursement") !== -1) {
+        category = "pencairan";
+      } else if (lowerTitle.indexOf("pinjaman") !== -1 || lowerTitle.indexOf("loan") !== -1) {
+        category = "pinjaman";
+      }
+      const newRoomRef = push(ref(db, "chats"));
+      await set(newRoomRef, {
+        title: cleanTitle,
+        category: category,
+        createdBy: currentProfile.uid,
+        lastMessage: "Ruang diskusi dibuat oleh " + currentProfile.displayName,
+        lastSenderId: currentProfile.uid,
+        lastSenderRole: currentProfile.role || "admin",
+        lastReplyTo: null,
+        updatedAt: serverTimestamp()
+      });
+    });
+
+    function openChatRoom(room) {
+      if (!isRoomVisibleToCurrentUser(room)) return;
+      activeChat = room;
+      setReplyTarget(null);
+      unreadByRoom[room.id] = 0;
+      renderChatRooms(cachedRooms);
+
+      const title = room.title || "Ruang Diskusi";
+      applyRoomAvatarVisual(roomAvatar, title);
+      roomTitle.textContent = title;
+      mainScreen.classList.add("hidden-left");
+      roomScreen.classList.remove("hidden-right");
+      syncRoomComposerMode();
+      subscribeMessages(room);
+    }
+
+    function createMessageBubbleElement(m) {
+      const isMine = m.senderId === currentProfile.uid;
+      const theme = getUserBubbleTheme(m, isMine);
+      const bubble = document.createElement("div");
+      bubble.className = "bubble " + (isMine ? "out" : "in");
+      bubble.dataset.msgId = m.id || "";
+      bubble.style.setProperty("--bubble-bg", theme.bg);
+      bubble.style.setProperty("--bubble-border", theme.border);
+      bubble.style.setProperty("--bubble-label", theme.label);
+      bubble.style.setProperty("--bubble-quote-border", theme.quoteBorder);
+      bubble.style.setProperty("--bubble-quote-sender", theme.quoteSender);
+      bubble.title = "Klik untuk membalas pesan ini";
+
+      const quoteHtml = (m.replyTo && (m.replyTo.senderName || m.replyTo.text))
+        ? '<div class="reply-quote">' +
+            '<span class="reply-quote-sender">' + escapeHTML(m.replyTo.senderName || "Pengguna") + "</span>" +
+            '<div class="reply-quote-text">' + escapeHTML(String(m.replyTo.text || "").replace(/\s+/g, " ").trim()) + "</div>" +
+          "</div>"
+        : "";
+
+      bubble.innerHTML =
+        '<span class="sender-label">' + escapeHTML(m.senderName || "Pengguna") + "</span>" +
+        quoteHtml +
+        escapeHTML(m.text || "") +
+        '<div class="bubble-meta">' +
+          "<span>" + escapeHTML(formatTime(m.createdAt)) + "</span>" +
+        "</div>";
+
+      bubble.addEventListener("click", function (e) {
+        e.stopPropagation();
+        setReplyTarget(m);
+      });
+
+      return bubble;
+    }
+
+    function subscribeMessages(room) {
+      if (typeof unsubMessages === "function") unsubMessages();
+      isInitialMessagesSnapshot = true;
+      renderedMessageIds.clear();
+      renderedMessageList = [];
+      const chatId = room.id;
+      const mutedRoom = isGameRoom(room);
+
+      messagesBox.innerHTML = "";
+      const msgsQuery = query(ref(db, "messages/" + chatId), limitToLast(MESSAGE_FETCH_LIMIT));
+      unsubMessages = onValue(msgsQuery, function (snapshot) {
+        const list = [];
+        snapshot.forEach(function (child) {
+          const m = { id: child.key, ...child.val() };
+          list.push(m);
+        });
+        list.sort(function (a, b) {
+          return (a.createdAt || 0) - (b.createdAt || 0);
+        });
+
+        if (!isInitialMessagesSnapshot) {
+          for (let i = 0; i < list.length; i++) {
+            const m = list[i];
+            if (m.senderRole === "admin") {
+              const cmd = parseResetCommandTarget(m.text);
+              if (cmd && doesCommandMatchCurrentUser(cmd.normalizedName)) {
+                resetLoanCalculatorForCurrentUser("Status: Direset oleh admin (" + cmd.rawName + "/RESET). Kalkulator siap digunakan.");
+                break;
+              }
+            }
+          }
+        }
+
+        const visibleList = list.filter(isMessageVisibleToCurrentUser);
+        if (visibleList.length > 0) {
+          const lastVis = visibleList[visibleList.length - 1];
+          roomVisibleMeta[chatId] = {
+            lastMessage: (lastVis.senderName ? lastVis.senderName + ": " : "") + String(lastVis.text || "").replace(/\s+/g, " ").trim(),
+            updatedAt: lastVis.createdAt || 0
+          };
+          scheduleRenderChatRooms(cachedRooms);
+        }
+
+        if (!mutedRoom && !isInitialMessagesSnapshot && list.length > 0 && currentProfile) {
+          const newest = list[list.length - 1];
+          if (
+            newest.senderId &&
+            newest.senderId !== currentProfile.uid &&
+            isMessageVisibleToCurrentUser(newest) &&
+            document.hidden
+          ) {
+            triggerNewMessageNotification(room, newest.senderName, newest.text);
+          }
+        }
+        isInitialMessagesSnapshot = false;
+        renderMessages(list);
+      });
+    }
+
+    function renderMessages(list) {
+      if (!currentProfile) return;
+
+      const visibleList = list.filter(isMessageVisibleToCurrentUser);
+      if (visibleList.length === 0) {
+        renderedMessageIds.clear();
+        renderedMessageList = [];
+        messagesBox.innerHTML = '<div class="empty-state">Belum ada pesan di ruang diskusi ini.</div>';
+        return;
+      }
+
+      const emptyEl = messagesBox.querySelector(".empty-state");
+      if (emptyEl) emptyEl.remove();
+
+      const nextIds = new Set(visibleList.map(function (m) { return m.id; }));
+      const needsFullRebuild =
+        renderedMessageList.length > visibleList.length ||
+        visibleList.some(function (m, idx) {
+          return !renderedMessageList[idx] || renderedMessageList[idx].id !== m.id;
+        });
+
+      if (needsFullRebuild) {
+        const frag = document.createDocumentFragment();
+        visibleList.forEach(function (m) {
+          frag.appendChild(createMessageBubbleElement(m));
+        });
+        messagesBox.innerHTML = "";
+        messagesBox.appendChild(frag);
+      } else {
+        const frag = document.createDocumentFragment();
+        for (let i = renderedMessageList.length; i < visibleList.length; i++) {
+          frag.appendChild(createMessageBubbleElement(visibleList[i]));
+        }
+        if (frag.childNodes.length > 0) {
+          messagesBox.appendChild(frag);
+        }
+      }
+
+      renderedMessageIds.clear();
+      nextIds.forEach(function (id) { renderedMessageIds.add(id); });
+      renderedMessageList = visibleList.slice();
+      scrollMessagesToBottom();
+    }
+
+    backBtn.addEventListener("click", function () {
+      if (typeof unsubMessages === "function") {
+        unsubMessages();
+        unsubMessages = null;
+      }
+      renderedMessageIds.clear();
+      renderedMessageList = [];
+      setReplyTarget(null);
+      if (activeChat) {
+        unreadByRoom[activeChat.id] = 0;
+        renderChatRooms(cachedRooms);
+      }
+      activeChat = null;
+      roomScreen.classList.add("hidden-right");
+      mainScreen.classList.remove("hidden-left");
+    });
+
+    sendForm.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      if (isResetBlockedForUser || (!isAdmin() && containsResetKeyword(msgInput.value))) {
+        syncResetBlockState();
+        return;
+      }
+      await dispatchChatMessage(msgInput.value, { forceDecisionOnly: false });
+    });
+
+    function saveLoanStateToStorage(uid, record) {
+      try {
+        if (!uid) {
+          const fallbackUid = localStorage.getItem(LOAN_LAST_UID_KEY);
+          if (fallbackUid) localStorage.removeItem(LOAN_STORAGE_PREFIX + fallbackUid);
+          localStorage.removeItem(LOAN_LAST_UID_KEY);
+          return;
+        }
+        if (!record || ACTIVE_LOAN_STATUSES.indexOf(record.status) === -1) {
+          localStorage.removeItem(LOAN_STORAGE_PREFIX + uid);
+          return;
+        }
+        localStorage.setItem(LOAN_STORAGE_PREFIX + uid, JSON.stringify(record));
+        localStorage.setItem(LOAN_LAST_UID_KEY, uid);
+      } catch (e) {}
+    }
+
+    function readLoanStateFromStorage(uid) {
+      try {
+        const targetUid = uid || localStorage.getItem(LOAN_LAST_UID_KEY);
+        if (!targetUid) return null;
+        const raw = localStorage.getItem(LOAN_STORAGE_PREFIX + targetUid);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object") return null;
+        if (uid && parsed.uid && parsed.uid !== uid) return null;
+        if (ACTIVE_LOAN_STATUSES.indexOf(parsed.status) === -1) {
+          localStorage.removeItem(LOAN_STORAGE_PREFIX + targetUid);
+          return null;
+        }
+        return parsed;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function setApprovedNoteVisible(visible, noteText) {
+      if (!loanApprovedNote) return;
+      if (visible) {
+        loanApprovedNote.textContent = noteText || LOAN_APPROVED_NOTE_TEXT;
+        loanApprovedNote.classList.add("visible");
+      } else {
+        loanApprovedNote.classList.remove("visible");
+      }
+    }
+
+    function setLoanStatus(stateType, badgeLabel, messageText, noteText) {
+      loanStatusBar.classList.remove(
+        "status-idle",
+        "status-sent",
+        "status-processing",
+        "status-approved",
+        "status-disbursement_ready",
+        "status-rejected"
+      );
+      loanStatusBar.classList.add("status-" + stateType);
+      loanStatusBadge.textContent = badgeLabel;
+      loanStatusText.textContent = messageText;
+      setApprovedNoteVisible(
+        stateType === "approved" || stateType === "disbursement_ready",
+        noteText || (stateType === "disbursement_ready" ? LOAN_READY_NOTE_TEXT : LOAN_APPROVED_NOTE_TEXT)
+      );
+    }
+
+    function setLoanFormLocked(locked, lockedTenorValue) {
+      const shouldLock = Boolean(locked);
+      loanAmountInput.disabled = shouldLock;
+      loanAmountInput.readOnly = shouldLock;
+      loanTenorSelect.disabled = shouldLock;
+      loanSubmitBtn.disabled = shouldLock;
+      if (shouldLock && lockedTenorValue !== undefined && lockedTenorValue !== null) {
+        loanTenorSelect.value = String(lockedTenorValue);
+      }
+    }
+
+    async function clearLoanStateAndUnlockForm(statusType, badgeLabel, statusMessage) {
+      if (isHandlingReset) return;
+      isHandlingReset = true;
+      try {
+        const targetUid =
+          (currentProfile && currentProfile.uid) ||
+          (activeLoanSubmission && activeLoanSubmission.uid) ||
+          localStorage.getItem(LOAN_LAST_UID_KEY);
+
+        activeLoanSubmission = null;
+        isSendingToDisbursementRoom = false;
+        saveLoanStateToStorage(targetUid, null);
+
+        if (typeof unsubLoanRoomMessages === "function") {
+          unsubLoanRoomMessages();
+          unsubLoanRoomMessages = null;
+        }
+        if (typeof unsubDisbursementRoomMessages === "function") {
+          unsubDisbursementRoomMessages();
+          unsubDisbursementRoomMessages = null;
+        }
+        loanReplyWatcherRoomId = null;
+        disbursementReplyWatcherRoomId = null;
+
+        loanAmountInput.value = "";
+        loanTenorSelect.value = "12";
+        setLoanFormLocked(false);
+        updateLoanCalculator();
+
+        setLoanStatus(
+          statusType || "idle",
+          badgeLabel || "Siap",
+          statusMessage || "Status: Belum ada pengajuan dikirim ke RUANG PINJAMAN."
+        );
+
+        if (targetUid) {
+          await remove(ref(db, "loanSubmissions/" + targetUid)).catch(function () {});
+        }
+      } finally {
+        isHandlingReset = false;
+      }
+    }
+
+    async function resetLoanCalculatorForCurrentUser(customStatusMessage) {
+      await clearLoanStateAndUnlockForm(
+        "idle",
+        "Siap",
+        customStatusMessage || "Status: Kalkulator pinjaman telah direset dan siap digunakan kembali."
+      );
+    }
+
+    function computeLoanBreakdownFor(rawAmount, rawTenor) {
+      const parsedAmount = parseFloat(rawAmount);
+      const principal = (!isNaN(parsedAmount) && parsedAmount > 0) ? Math.round(parsedAmount) : 0;
+      const tenorMonths = parseInt(rawTenor, 10) || 12;
+
+      if (principal <= 0) {
+        return {
+          principal: 0,
+          tenorMonths: tenorMonths,
+          provisionFee: 0,
+          adminFee: LOAN_ADMIN_FEE,
+          receivedAmount: 0,
+          totalInterest: 0,
+          monthlyInstallment: 0
+        };
+      }
+
+      const provisionFee = Math.round(principal * LOAN_PROVISION_RATE);
+      const adminFee = LOAN_ADMIN_FEE;
+      const receivedAmount = Math.max(0, principal - provisionFee - adminFee);
+      const totalInterest = Math.round(principal * (LOAN_ANNUAL_INTEREST_RATE / 12) * tenorMonths);
+      const monthlyInstallment = Math.round((principal + totalInterest) / tenorMonths);
+
+      return {
+        principal: principal,
+        tenorMonths: tenorMonths,
+        provisionFee: provisionFee,
+        adminFee: adminFee,
+        receivedAmount: receivedAmount,
+        totalInterest: totalInterest,
+        monthlyInstallment: monthlyInstallment
+      };
+    }
+
+    function computeLoanSimulation() {
+      return computeLoanBreakdownFor(loanAmountInput.value, loanTenorSelect.value);
+    }
+
+    function updateLoanCalculator() {
+      const sim = computeLoanSimulation();
+      loanReceivedDisplay.textContent = formatRupiah(sim.receivedAmount);
+      loanInterestDisplay.textContent = formatRupiah(sim.totalInterest);
+      loanProvisionDisplay.textContent = formatRupiah(sim.provisionFee);
+      loanAdminFeeDisplay.textContent = formatRupiah(sim.adminFee);
+      loanMonthlyInstallmentDisplay.textContent = formatRupiah(sim.monthlyInstallment);
+    }
+
+    loanAmountInput.addEventListener("input", updateLoanCalculator);
+    loanTenorSelect.addEventListener("change", updateLoanCalculator);
+    updateLoanCalculator();
+
+    function parseAdminDecisionFromText(rawText) {
+      const clean = String(rawText || "").toLowerCase().trim();
+      if (!clean) return null;
+      if (clean === "setuju" || clean === "diterima" || clean === "disetujui" || clean.indexOf("setuju") === 0 || clean.indexOf("diterima") === 0) {
+        return "approved";
+      }
+      if (clean === "tolak" || clean === "ditolak" || clean.indexOf("tolak") === 0 || clean.indexOf("ditolak") === 0) {
+        return "rejected";
+      }
+      return null;
+    }
+
+    function isAdminReadyReplyText(rawText) {
+      const clean = String(rawText || "").toLowerCase().trim();
+      return clean === "siap" || clean.indexOf("siap") === 0;
+    }
+
+    async function findOrCreateDisbursementRoom() {
+      const existing = cachedRooms.find(function (r) {
+        return String(r.title || "").trim().toUpperCase() === TARGET_DISBURSEMENT_ROOM_TITLE;
+      });
+      if (existing) return existing;
+
+      const snap = await get(ref(db, "chats"));
+      let foundRoom = null;
+      snap.forEach(function (child) {
+        if (!foundRoom) {
+          const val = child.val() || {};
+          if (String(val.title || "").trim().toUpperCase() === TARGET_DISBURSEMENT_ROOM_TITLE) {
+            foundRoom = { id: child.key, ...val };
+          }
+        }
+      });
+      if (foundRoom) return foundRoom;
+
+      const newRoomRef = push(ref(db, "chats"));
+      const creatorId = currentProfile ? currentProfile.uid : "system";
+      const creatorName = currentProfile ? currentProfile.displayName : "Sistem";
+      const newRoomData = {
+        title: TARGET_DISBURSEMENT_ROOM_TITLE,
+        category: "pencairan",
+        createdBy: creatorId,
+        lastMessage: "Ruang pencairan dana aktif (" + creatorName + ")",
+        lastSenderId: creatorId,
+        lastSenderRole: currentProfile && currentProfile.role ? currentProfile.role : "admin",
+        lastReplyTo: null,
+        updatedAt: serverTimestamp()
+      };
+      await set(newRoomRef, newRoomData);
+      return { id: newRoomRef.key, ...newRoomData };
+    }
+
+    async function sendFormDataToDisbursementRoom(sub, ownerUid) {
+      if (!sub || sub.status !== "approved" || sub.disbursedRoomSent || isSendingToDisbursementRoom) return;
+      isSendingToDisbursementRoom = true;
+
+      const targetUid = ownerUid || (currentProfile && currentProfile.uid) || sub.uid || localStorage.getItem(LOAN_LAST_UID_KEY);
+      const cycleId = sub.submissionCycleId || createSubmissionCycleId();
+      const principal = Number(sub.principal || 0);
+      const tenorMonths = Number(sub.tenorMonths || 12);
+      const breakdown = computeLoanBreakdownFor(principal, tenorMonths);
+      const receivedAmount = sub.receivedAmount !== undefined ? Number(sub.receivedAmount) : breakdown.receivedAmount;
+      const monthlyInstallment = sub.monthlyInstallment !== undefined ? Number(sub.monthlyInstallment) : breakdown.monthlyInstallment;
+      const totalInterest = sub.totalInterest !== undefined ? Number(sub.totalInterest) : breakdown.totalInterest;
+      const provisionFee = sub.provisionFee !== undefined ? Number(sub.provisionFee) : breakdown.provisionFee;
+      const adminFee = sub.adminFee !== undefined ? Number(sub.adminFee) : breakdown.adminFee;
+      const applicantName = sub.applicantName || (currentProfile && currentProfile.displayName) || "Pemohon";
+      const applicantId = sub.uid || targetUid || "";
+
+      try {
+        const disburseRoom = await findOrCreateDisbursementRoom();
+        const disburseRoomId = disburseRoom.id;
+
+        const messageText = [
+          "PENCAIRAN DANA PINJAMAN (DITERIMA)",
+          "• Pemohon: " + applicantName,
+          "• Jumlah Pinjaman: " + formatRupiah(principal),
+          "• Durasi: " + tenorMonths + " Bulan",
+          "• Bunga (12% p.a. / 1% bln): " + formatRupiah(totalInterest),
+          "• Provisi (1%): " + formatRupiah(provisionFee),
+          "• Administrasi: " + formatRupiah(adminFee),
+          "• Jumlah Diterima: " + formatRupiah(receivedAmount),
+          "• Estimasi Angsuran / Bulan: " + formatRupiah(monthlyInstallment)
+        ].join("\n");
+
+        const summaryLastMsg =
+          applicantName +
+          ": Pencairan " +
+          formatRupiah(principal) +
+          " (" +
+          tenorMonths +
+          " bln) · Diterima " +
+          formatRupiah(receivedAmount);
+
+        seenLastMsgByRoom[disburseRoomId] = "pending|" + summaryLastMsg;
+
+        const newMsgRef = push(ref(db, "messages/" + disburseRoomId));
+        const disburseMessageId = newMsgRef.key;
+        const sentToDisbursementAt = Date.now();
+        await set(newMsgRef, {
+          text: messageText,
+          senderId: applicantId,
+          senderName: applicantName,
+          senderRole: (currentProfile && currentProfile.role) || "user",
+          submissionCycleId: cycleId,
+          disbursementData: {
+            submissionCycleId: cycleId,
+            applicantUid: applicantId,
+            applicantName: applicantName,
+            principal: principal,
+            tenorMonths: tenorMonths,
+            totalInterest: totalInterest,
+            provisionFee: provisionFee,
+            adminFee: adminFee,
+            receivedAmount: receivedAmount,
+            monthlyInstallment: monthlyInstallment,
+            status: "approved"
+          },
+          createdAt: serverTimestamp()
+        });
+
+        await update(ref(db, "chats/" + disburseRoomId), {
+          lastMessage: summaryLastMsg,
+          lastSenderId: applicantId,
+          lastSenderRole: (currentProfile && currentProfile.role) || "user",
+          lastReplyTo: null,
+          updatedAt: serverTimestamp()
+        }).catch(function () {});
+
+        sub.submissionCycleId = cycleId;
+        sub.disbursedRoomSent = true;
+        sub.disbursementRoomId = disburseRoomId;
+        sub.disbursementMessageId = disburseMessageId;
+        sub.disbursementSentAt = sentToDisbursementAt;
+        if (activeLoanSubmission && activeLoanSubmission.uid === sub.uid) {
+          activeLoanSubmission.submissionCycleId = cycleId;
+          activeLoanSubmission.disbursedRoomSent = true;
+          activeLoanSubmission.disbursementRoomId = disburseRoomId;
+          activeLoanSubmission.disbursementMessageId = disburseMessageId;
+          activeLoanSubmission.disbursementSentAt = sentToDisbursementAt;
+        }
+        attachDisbursementRoomReplyWatcher(disburseRoomId);
+        if (targetUid) {
+          saveLoanStateToStorage(targetUid, sub);
+          await update(ref(db, "loanSubmissions/" + targetUid), {
+            submissionCycleId: cycleId,
+            disbursedRoomSent: true,
+            disbursementRoomId: disburseRoomId,
+            disbursementMessageId: disburseMessageId,
+            disbursementSentAt: sentToDisbursementAt
+          }).catch(function () {});
+        }
+      } catch (e) {
+      } finally {
+        isSendingToDisbursementRoom = false;
+      }
+    }
+
+    function attachDisbursementRoomReplyWatcher(roomId) {
+      const targetUid = (currentProfile && currentProfile.uid) || (activeLoanSubmission && activeLoanSubmission.uid);
+      if (!targetUid || !activeLoanSubmission || !roomId) return;
+      if (activeLoanSubmission.status !== "approved" || !activeLoanSubmission.disbursedRoomSent) return;
+      if (disbursementReplyWatcherRoomId === roomId && typeof unsubDisbursementRoomMessages === "function") return;
+
+      if (typeof unsubDisbursementRoomMessages === "function") {
+        unsubDisbursementRoomMessages();
+        unsubDisbursementRoomMessages = null;
+      }
+      disbursementReplyWatcherRoomId = roomId;
+
+      unsubDisbursementRoomMessages = onValue(query(ref(db, "messages/" + roomId), limitToLast(MESSAGE_FETCH_LIMIT)), function (snapshot) {
+        if (!activeLoanSubmission) return;
+        const sub = activeLoanSubmission;
+        if (sub.status !== "approved" || !sub.disbursedRoomSent) return;
+
+        const currentCycleId = sub.submissionCycleId || "";
+        const targetDisburseMsgId = sub.disbursementMessageId || "";
+        const minReplyTime = Number(sub.disbursementSentAt || sub.approvedAt || sub.submittedAt || 0);
+
+        let foundReady = false;
+        snapshot.forEach(function (child) {
+          if (foundReady) return;
+          const m = child.val() || {};
+          if (m.senderRole !== "admin") return;
+          if (!isAdminReadyReplyText(m.text)) return;
+
+          const msgTime = typeof m.createdAt === "number" ? m.createdAt : 0;
+          if (minReplyTime > 0 && msgTime > 0 && msgTime < minReplyTime - 2000) return;
+
+          const rep = m.replyTo || null;
+          if (targetDisburseMsgId) {
+            if (!rep || rep.id !== targetDisburseMsgId) return;
+          } else if (currentCycleId) {
+            if (m.submissionCycleId && m.submissionCycleId !== currentCycleId) return;
+          }
+
+          foundReady = true;
+        });
+
+        if (foundReady) {
+          sub.status = "disbursement_ready";
+          sub.disbursementReadyAt = Date.now();
+          saveLoanStateToStorage(targetUid, sub);
+          update(ref(db, "loanSubmissions/" + targetUid), {
+            status: "disbursement_ready",
+            disbursementReadyAt: serverTimestamp()
+          }).catch(function () {});
+          evaluateAndApplyLoanSubmissionState();
+        }
+      });
+    }
+
+    async function handleRejectedLoanSubmission() {
+      await clearLoanStateAndUnlockForm(
+        "rejected",
+        "Ditolak",
+        "Status: Ditolak. Formulir dikosongkan dan dapat diisi ulang."
+      );
+    }
+
+    function evaluateAndApplyLoanSubmissionState() {
+      if (!activeLoanSubmission || ACTIVE_LOAN_STATUSES.indexOf(activeLoanSubmission.status) === -1) {
+        if (!isHandlingReset && !isSubmittingLoan) {
+          setLoanFormLocked(false);
+          setLoanStatus("idle", "Siap", "Status: Belum ada pengajuan dikirim ke RUANG PINJAMAN.");
+        }
+        return;
+      }
+
+      const sub = activeLoanSubmission;
+      const principal = Number(sub.principal || 0);
+      const tenorMonths = Number(sub.tenorMonths || 12);
+      const ownerUid = (currentProfile && currentProfile.uid) || sub.uid || localStorage.getItem(LOAN_LAST_UID_KEY);
+
+      if (principal > 0 && loanAmountInput.value !== String(principal)) {
+        loanAmountInput.value = String(principal);
+      }
+      loanTenorSelect.value = String(tenorMonths);
+      updateLoanCalculator();
+
+      if (sub.status === "reset") {
+        resetLoanCalculatorForCurrentUser("Status: Kalkulator pinjaman telah direset oleh admin.");
+        return;
+      }
+
+      if (sub.status === "rejected") {
+        handleRejectedLoanSubmission();
+        return;
+      }
+
+      if (sub.status === "disbursement_ready") {
+        saveLoanStateToStorage(ownerUid, sub);
+        setLoanFormLocked(true, tenorMonths);
+        setLoanStatus(
+          "disbursement_ready",
+          "Dana Siap Dicairkan",
+          "Status: Dana Siap Dicairkan (" + formatRupiah(principal) + " · " + tenorMonths + " bln).",
+          LOAN_READY_NOTE_TEXT
+        );
+        return;
+      }
+
+      if (sub.status === "approved") {
+        saveLoanStateToStorage(ownerUid, sub);
+        setLoanFormLocked(true, tenorMonths);
+        setLoanStatus(
+          "approved",
+          "Diterima",
+          "Status: Diterima (" + formatRupiah(principal) + " · Durasi tetap " + tenorMonths + " bln).",
+          LOAN_APPROVED_NOTE_TEXT
+        );
+        if (!sub.disbursedRoomSent) {
+          sendFormDataToDisbursementRoom(sub, ownerUid);
+        } else {
+          const disburseRoomId = sub.disbursementRoomId || (function () {
+            const found = cachedRooms.find(isDisbursementRoom);
+            return found ? found.id : null;
+          })();
+          if (disburseRoomId) {
+            attachDisbursementRoomReplyWatcher(disburseRoomId);
+          }
+        }
+        return;
+      }
+
+      const submittedAt = Number(sub.submittedAt || 0);
+      const elapsedMs = submittedAt > 0 ? Math.max(0, Date.now() - submittedAt) : 0;
+      const computedStatus = elapsedMs >= LOAN_PROCESSING_AFTER_MS ? "processing" : "sent";
+
+      if (sub.status !== computedStatus) {
+        sub.status = computedStatus;
+        saveLoanStateToStorage(ownerUid, sub);
+        if (ownerUid) {
+          update(ref(db, "loanSubmissions/" + ownerUid), { status: computedStatus }).catch(function () {});
+        }
+      } else {
+        saveLoanStateToStorage(ownerUid, sub);
+      }
+
+      setLoanFormLocked(true, tenorMonths);
+      if (computedStatus === "processing") {
+        setLoanStatus(
+          "processing",
+          "Diproses",
+          "Status: Diproses (lewat 24 jam · " + formatRupiah(principal) + " · " + tenorMonths + " bln)."
+        );
+      } else {
+        setLoanStatus(
+          "sent",
+          "Terkirim",
+          "Status: Terkirim ke RUANG PINJAMAN (" + formatRupiah(principal) + " · " + tenorMonths + " bln)."
+        );
+      }
+    }
+
+    function restoreCachedLoanStateOnBoot() {
+      const uid = (currentProfile && currentProfile.uid) || localStorage.getItem(LOAN_LAST_UID_KEY);
+      const cached = readLoanStateFromStorage(uid);
+      if (!cached) {
+        activeLoanSubmission = null;
+        return;
+      }
+      activeLoanSubmission = { ...cached };
+      evaluateAndApplyLoanSubmissionState();
+    }
+
+    restoreCachedLoanStateOnBoot();
+
+    function attachLoanRoomReplyWatcher(roomId) {
+      const targetUid = (currentProfile && currentProfile.uid) || (activeLoanSubmission && activeLoanSubmission.uid);
+      if (!targetUid || !activeLoanSubmission || !roomId) return;
+      if (ACTIVE_LOAN_STATUSES.indexOf(activeLoanSubmission.status) === -1) return;
+      if (activeLoanSubmission.status === "approved" || activeLoanSubmission.status === "disbursement_ready") return;
+      if (loanReplyWatcherRoomId === roomId && typeof unsubLoanRoomMessages === "function") return;
+
+      if (typeof unsubLoanRoomMessages === "function") {
+        unsubLoanRoomMessages();
+        unsubLoanRoomMessages = null;
+      }
+      loanReplyWatcherRoomId = roomId;
+
+      unsubLoanRoomMessages = onValue(query(ref(db, "messages/" + roomId), limitToLast(MESSAGE_FETCH_LIMIT)), function (snapshot) {
+        if (!activeLoanSubmission) return;
+        const sub = activeLoanSubmission;
+        if (sub.status === "rejected" || sub.status === "approved" || sub.status === "disbursement_ready") return;
+
+        const minReplyTime = Number(sub.submittedAt || 0);
+        const targetMsgId = sub.messageId || "";
+
+        let matchedDecision = null;
+        let matchedReplyText = "";
+
+        snapshot.forEach(function (child) {
+          const m = child.val() || {};
+          if (m.senderRole !== "admin") return;
+
+          const resetCmd = parseResetCommandTarget(m.text);
+          if (resetCmd && doesCommandMatchCurrentUser(resetCmd.normalizedName)) {
+            resetLoanCalculatorForCurrentUser("Status: Direset oleh admin (" + resetCmd.rawName + "/RESET). Kalkulator siap digunakan.");
+            return;
+          }
+
+          const rep = m.replyTo || null;
+          if (!rep) return;
+
+          const isDirectReplyToCurrentSubmission = Boolean(targetMsgId && rep.id === targetMsgId);
+          const msgTime = typeof m.createdAt === "number" ? m.createdAt : 0;
+
+          if (!isDirectReplyToCurrentSubmission) {
+            if (rep.senderId !== targetUid) return;
+            if (minReplyTime <= 0 || msgTime <= 0 || msgTime < minReplyTime - 2000) return;
+          }
+
+          const decision = parseAdminDecisionFromText(m.text);
+          if (decision) {
+            matchedDecision = decision;
+            matchedReplyText = String(m.text || "").trim();
+          }
+        });
+
+        if (matchedDecision && activeLoanSubmission) {
+          sub.status = matchedDecision;
+          sub.adminDecisionText = matchedReplyText;
+          if (matchedDecision === "approved") {
+            sub.approvedAt = Date.now();
+          }
+          saveLoanStateToStorage(targetUid, sub);
+          update(ref(db, "loanSubmissions/" + targetUid), {
+            status: matchedDecision,
+            adminDecisionText: matchedReplyText,
+            decidedAt: serverTimestamp()
+          }).catch(function () {});
+          evaluateAndApplyLoanSubmissionState();
+        }
+      });
+    }
+
+    function subscribeLoanSubmission() {
+      if (typeof unsubLoanSubmission === "function") unsubLoanSubmission();
+      if (!currentProfile) return;
+
+      const localSaved = readLoanStateFromStorage(currentProfile.uid);
+      if (localSaved) {
+        activeLoanSubmission = { ...localSaved };
+        evaluateAndApplyLoanSubmissionState();
+      }
+
+      const subRef = ref(db, "loanSubmissions/" + currentProfile.uid);
+      unsubLoanSubmission = onValue(subRef, function (snapshot) {
+        if (isHandlingReset || isSubmittingLoan) return;
+
+        if (!snapshot.exists()) {
+          if (typeof unsubLoanRoomMessages === "function") {
+            unsubLoanRoomMessages();
+            unsubLoanRoomMessages = null;
+          }
+          if (typeof unsubDisbursementRoomMessages === "function") {
+            unsubDisbursementRoomMessages();
+            unsubDisbursementRoomMessages = null;
+          }
+          loanReplyWatcherRoomId = null;
+          disbursementReplyWatcherRoomId = null;
+          activeLoanSubmission = null;
+          saveLoanStateToStorage(currentProfile.uid, null);
+          evaluateAndApplyLoanSubmissionState();
+          return;
+        }
+
+        const val = snapshot.val() || {};
+        if (val.status === "reset") {
+          resetLoanCalculatorForCurrentUser(val.resetReason || "Status: Kalkulator pinjaman telah direset oleh admin.");
+          return;
+        }
+
+        if (ACTIVE_LOAN_STATUSES.indexOf(val.status) === -1) {
+          return;
+        }
+
+        const merged = { ...val };
+        if (!merged.submissionCycleId) {
+          merged.submissionCycleId = createSubmissionCycleId();
+        }
+        activeLoanSubmission = merged;
+        saveLoanStateToStorage(currentProfile.uid, merged);
+        evaluateAndApplyLoanSubmissionState();
+
+        const targetRoomId = merged.roomId || (function () {
+          const found = cachedRooms.find(function (r) {
+            return String(r.title || "").trim().toUpperCase() === TARGET_LOAN_ROOM_TITLE;
+          });
+          return found ? found.id : null;
+        })();
+
+        if (targetRoomId && (merged.status === "sent" || merged.status === "processing")) {
+          attachLoanRoomReplyWatcher(targetRoomId);
+        }
+
+        const disburseRoomId = merged.disbursementRoomId || (function () {
+          const found = cachedRooms.find(isDisbursementRoom);
+          return found ? found.id : null;
+        })();
+
+        if (disburseRoomId && merged.status === "approved" && merged.disbursedRoomSent) {
+          attachDisbursementRoomReplyWatcher(disburseRoomId);
+        }
+      });
+
+      if (loanTimerInterval) clearInterval(loanTimerInterval);
+      loanTimerInterval = setInterval(function () {
+        if (
+          activeLoanSubmission &&
+          activeLoanSubmission.status !== "approved" &&
+          activeLoanSubmission.status !== "disbursement_ready" &&
+          activeLoanSubmission.status !== "rejected" &&
+          activeLoanSubmission.status !== "reset"
+        ) {
+          evaluateAndApplyLoanSubmissionState();
+        }
+      }, 60000);
+    }
+
+    async function findOrCreateLoanRoom() {
+      const existing = cachedRooms.find(function (r) {
+        return String(r.title || "").trim().toUpperCase() === TARGET_LOAN_ROOM_TITLE;
+      });
+      if (existing) return existing;
+
+      const snap = await get(ref(db, "chats"));
+      let foundRoom = null;
+      snap.forEach(function (child) {
+        if (!foundRoom) {
+          const val = child.val() || {};
+          if (String(val.title || "").trim().toUpperCase() === TARGET_LOAN_ROOM_TITLE) {
+            foundRoom = { id: child.key, ...val };
+          }
+        }
+      });
+      if (foundRoom) return foundRoom;
+
+      const newRoomRef = push(ref(db, "chats"));
+      const creatorId = currentProfile ? currentProfile.uid : "system";
+      const creatorName = currentProfile ? currentProfile.displayName : "Sistem";
+      const newRoomData = {
+        title: TARGET_LOAN_ROOM_TITLE,
+        category: "pinjaman",
+        createdBy: creatorId,
+        lastMessage: "Ruang pengajuan pinjaman aktif (" + creatorName + ")",
+        lastSenderId: creatorId,
+        lastSenderRole: currentProfile && currentProfile.role ? currentProfile.role : "admin",
+        lastReplyTo: null,
+        updatedAt: serverTimestamp()
+      };
+      await set(newRoomRef, newRoomData);
+      return { id: newRoomRef.key, ...newRoomData };
+    }
+
+    loanCalculatorCard.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      if (isSubmittingLoan) return;
+
+      if (!currentProfile) {
+        setLoanStatus("idle", "Gagal", "Status: Silakan login terlebih dahulu sebelum mengirim pengajuan.");
+        return;
+      }
+
+      if (activeLoanSubmission && ACTIVE_LOAN_STATUSES.indexOf(activeLoanSubmission.status) !== -1) {
+        setLoanFormLocked(true, activeLoanSubmission.tenorMonths);
+        return;
+      }
+
+      const sim = computeLoanSimulation();
+      if (sim.principal <= 0) {
+        setLoanStatus("idle", "Kosong", "Status: Masukkan jumlah pinjaman yang valid (lebih dari Rp 0).");
+        loanAmountInput.focus();
+        return;
+      }
+
+      if (typeof unsubLoanRoomMessages === "function") {
+        unsubLoanRoomMessages();
+        unsubLoanRoomMessages = null;
+      }
+      if (typeof unsubDisbursementRoomMessages === "function") {
+        unsubDisbursementRoomMessages();
+        unsubDisbursementRoomMessages = null;
+      }
+      loanReplyWatcherRoomId = null;
+      disbursementReplyWatcherRoomId = null;
+
+      isSubmittingLoan = true;
+      setLoanFormLocked(true, sim.tenorMonths);
+      setLoanStatus("sent", "Terkirim", "Status: Mengirim pengajuan ke RUANG PINJAMAN...");
+
+      let messageSentToRoom = false;
+      let loanRoomId = "";
+      let messageId = "";
+      const submittedTimestamp = Date.now();
+      const submissionCycleId = createSubmissionCycleId();
+
+      try {
+        const loanRoom = await findOrCreateLoanRoom();
+        loanRoomId = loanRoom.id;
+
+        const messageText = [
+          "PENGAJUAN PINJAMAN BARU",
+          "• Pemohon: " + currentProfile.displayName,
+          "• Jumlah Pinjaman: " + formatRupiah(sim.principal),
+          "• Durasi: " + sim.tenorMonths + " Bulan",
+          "• Bunga (12% p.a. / 1% bln): " + formatRupiah(sim.totalInterest),
+          "• Provisi (1%): " + formatRupiah(sim.provisionFee),
+          "• Administrasi: " + formatRupiah(sim.adminFee),
+          "• Jumlah Diterima: " + formatRupiah(sim.receivedAmount),
+          "• Estimasi Angsuran / Bulan: " + formatRupiah(sim.monthlyInstallment)
+        ].join("\n");
+
+        const summaryLastMsg =
+          currentProfile.displayName +
+          ": Pengajuan " +
+          formatRupiah(sim.principal) +
+          " (" +
+          sim.tenorMonths +
+          " bln) · Diterima " +
+          formatRupiah(sim.receivedAmount);
+
+        seenLastMsgByRoom[loanRoomId] = "pending|" + summaryLastMsg;
+
+        const newMsgRef = push(ref(db, "messages/" + loanRoomId));
+        messageId = newMsgRef.key;
+        await set(newMsgRef, {
+          text: messageText,
+          senderId: currentProfile.uid,
+          senderName: currentProfile.displayName,
+          senderRole: currentProfile.role || "user",
+          submissionCycleId: submissionCycleId,
+          loanSubmission: {
+            submissionCycleId: submissionCycleId,
+            principal: sim.principal,
+            tenorMonths: sim.tenorMonths,
+            interestRateAnnual: 12,
+            provisionRate: 1,
+            adminFee: sim.adminFee,
+            totalInterest: sim.totalInterest,
+            provisionFee: sim.provisionFee,
+            receivedAmount: sim.receivedAmount,
+            monthlyInstallment: sim.monthlyInstallment
+          },
+          createdAt: serverTimestamp()
+        });
+        messageSentToRoom = true;
+
+        const submissionRecord = {
+          uid: currentProfile.uid,
+          applicantName: currentProfile.displayName,
+          submissionCycleId: submissionCycleId,
+          roomId: loanRoomId,
+          messageId: messageId,
+          principal: sim.principal,
+          tenorMonths: sim.tenorMonths,
+          totalInterest: sim.totalInterest,
+          provisionFee: sim.provisionFee,
+          adminFee: sim.adminFee,
+          receivedAmount: sim.receivedAmount,
+          monthlyInstallment: sim.monthlyInstallment,
+          disbursedRoomSent: false,
+          status: "sent",
+          submittedAt: submittedTimestamp
+        };
+        activeLoanSubmission = submissionRecord;
+        saveLoanStateToStorage(currentProfile.uid, submissionRecord);
+
+        setLoanFormLocked(true, sim.tenorMonths);
+        setLoanStatus(
+          "sent",
+          "Terkirim",
+          "Status: Terkirim ke RUANG PINJAMAN (" + formatRupiah(sim.principal) + " · " + tenorMonthsText(sim.tenorMonths) + ")."
+        );
+        attachLoanRoomReplyWatcher(loanRoomId);
+
+        await update(ref(db, "chats/" + loanRoomId), {
+          lastMessage: summaryLastMsg,
+          lastSenderId: currentProfile.uid,
+          lastSenderRole: currentProfile.role || "user",
+          lastReplyTo: null,
+          updatedAt: serverTimestamp()
+        }).catch(function () {});
+
+        await set(ref(db, "loanSubmissions/" + currentProfile.uid), submissionRecord).catch(function () {});
+      } catch (err) {
+        if (messageSentToRoom) {
+          const submissionRecord = {
+            uid: currentProfile.uid,
+            applicantName: currentProfile.displayName,
+            submissionCycleId: submissionCycleId,
+            roomId: loanRoomId,
+            messageId: messageId,
+            principal: sim.principal,
+            tenorMonths: sim.tenorMonths,
+            totalInterest: sim.totalInterest,
+            provisionFee: sim.provisionFee,
+            adminFee: sim.adminFee,
+            receivedAmount: sim.receivedAmount,
+            monthlyInstallment: sim.monthlyInstallment,
+            disbursedRoomSent: false,
+            status: "sent",
+            submittedAt: submittedTimestamp
+          };
+          activeLoanSubmission = submissionRecord;
+          saveLoanStateToStorage(currentProfile.uid, submissionRecord);
+          setLoanFormLocked(true, sim.tenorMonths);
+          setLoanStatus(
+            "sent",
+            "Terkirim",
+            "Status: Terkirim ke RUANG PINJAMAN (" + formatRupiah(sim.principal) + " · " + tenorMonthsText(sim.tenorMonths) + ")."
+          );
+          if (loanRoomId) attachLoanRoomReplyWatcher(loanRoomId);
+        } else {
+          activeLoanSubmission = null;
+          saveLoanStateToStorage(currentProfile.uid, null);
+          setLoanFormLocked(false);
+          setLoanStatus(
+            "idle",
+            "Gagal",
+            "Status: Gagal mengirim pengajuan (" + (err && err.message ? err.message : "Periksa koneksi/Rules") + ")."
+          );
+        }
+      } finally {
+        isSubmittingLoan = false;
+      }
+    });
+
+    function tenorMonthsText(m) {
+      return String(m) + " bln";
+    }
+
+    onAuthStateChanged(auth, async function (fbUser) {
+      if (!fbUser) {
+        detachAllListeners();
+        currentProfile = null;
+        restoreCachedLoanStateOnBoot();
+        if (!activeLoanSubmission) {
+          setLoanFormLocked(false);
+          setLoanStatus("idle", "Siap", "Status: Belum ada pengajuan dikirim ke RUANG PINJAMAN.");
+        }
+        mainScreen.classList.add("hidden-right");
+        roomScreen.classList.add("hidden-right");
+        loginScreen.classList.remove("hidden-auth");
+        return;
+      }
+
+      try {
+        currentProfile = await ensureUserProfile(fbUser, displayNameInput.value.trim());
+        userBadge.textContent = currentProfile.displayName + " (" + String(currentProfile.role || "user").toUpperCase() + ")";
+
+        restoreCachedLoanStateOnBoot();
+
+        loginScreen.classList.add("hidden-auth");
+        mainScreen.classList.remove("hidden-right");
+
+        applyRoleUI();
+        subscribeUsersDirectory();
+        subscribeRooms();
+        subscribeLoanSubmission();
+        subscribeGameBoardsAndWeeklyLock();
+      } catch (err) {
+        userBadge.textContent = "Gagal memuat profil";
+        showAuthError("Gagal memuat profil database: " + (err && err.message ? err.message : "Periksa Rules."));
+        mainScreen.classList.add("hidden-right");
+        roomScreen.classList.add("hidden-right");
+        loginScreen.classList.remove("hidden-auth");
+      }
+    });
+  </script>
+</body>
+</html>
