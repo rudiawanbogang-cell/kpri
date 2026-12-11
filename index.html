@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>Chubi Emerald - Chat, Finance & Game (Realtime Database)</title>
   <link rel="manifest" href="./manifest.json" />
-<meta name="theme-color" content="#072622" />
-<link rel="icon" type="image/svg+xml" href="./icon-192.svg" />
+  <meta name="theme-color" content="#072622" />
+  <link rel="icon" type="image/svg+xml" href="./icon-192.svg" />
   <style>
     :root {
       --app-height: 100dvh;
@@ -366,12 +366,11 @@
       padding: 12px 14px;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
+      justify-content: flex-start;
       gap: 10px;
     }
 
     .chat-row {
-      flex: 1 1 0;
       min-height: 68px;
       display: flex;
       align-items: center;
@@ -1517,7 +1516,6 @@
   </div>
 
   <script type="module">
-    if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js")); }
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
       getAuth,
@@ -1744,6 +1742,7 @@
     let currentProfile = null;
     let cachedUsers = {};
     let activeTab = "chat";
+    let gameBoardsInitialized = false;
     let activeChat = null;
     let selectedReplyTarget = null;
     let isAdminReplyingToUser = false;
@@ -1773,6 +1772,7 @@
     const roomVisibleMeta = {};
     const unreadByRoom = {};
     const seenLastMsgByRoom = {};
+    const chatRowDomMap = new Map();
     let isInitialRoomsSnapshot = true;
     let isInitialMessagesSnapshot = true;
     let toastTimer = null;
@@ -1829,7 +1829,7 @@
       renderRoomsDebounceTimer = setTimeout(function () {
         renderRoomsDebounceTimer = null;
         renderChatRooms(rooms || cachedRooms);
-      }, 40);
+      }, 60);
     }
 
     function normalizeNameKey(raw) {
@@ -2426,9 +2426,35 @@
       unsubReflexScores = null;
       unsubWeeklyLockMeta = null;
       unsubWeeklyRankings = null;
+      gameBoardsInitialized = false;
+    }
+
+    function stopActiveGameTimers() {
+      stopFlappyLoop();
+      if (reflexTimeoutId) {
+        clearTimeout(reflexTimeoutId);
+        reflexTimeoutId = null;
+      }
+      if (reflexState !== "idle") {
+        setReflexPadVisual("idle", "Mulai Tes Refleks", "Ketuk untuk mulai menunggu sinyal hijau");
+      }
+    }
+
+    function syncLoanTimerState() {
+      if (loanTimerInterval) {
+        clearInterval(loanTimerInterval);
+        loanTimerInterval = null;
+      }
+      const status = activeLoanSubmission && activeLoanSubmission.status;
+      if (status === "sent" || status === "processing") {
+        loanTimerInterval = setInterval(function () {
+          evaluateAndApplyLoanSubmissionState();
+        }, 60000);
+      }
     }
 
     function detachAllListeners() {
+      stopActiveGameTimers();
       [unsubMessages, unsubRooms, unsubUsers].forEach(function (fn) {
         if (typeof fn === "function") fn();
       });
@@ -2438,6 +2464,10 @@
       }
       renderedMessageIds.clear();
       renderedMessageList = [];
+      chatRowDomMap.forEach(function (entry) {
+        entry.row.remove();
+      });
+      chatRowDomMap.clear();
       unsubMessages = null;
       unsubRooms = null;
       unsubUsers = null;
@@ -2501,10 +2531,21 @@
       tabFinance.classList.toggle("active", tabName === "finance");
       tabGame.classList.toggle("active", tabName === "game");
 
-      if (tabName === "chat") headerTitle.textContent = "Chat";
-      else if (tabName === "finance") headerTitle.textContent = "Finance";
-      else if (tabName === "game") {
+      if (tabName === "chat") {
+        headerTitle.textContent = "Chat";
+        stopActiveGameTimers();
+        syncLoanTimerState();
+      } else if (tabName === "finance") {
+        headerTitle.textContent = "Finance";
+        stopActiveGameTimers();
+        syncLoanTimerState();
+      } else if (tabName === "game") {
         headerTitle.textContent = "Game";
+        syncLoanTimerState();
+        if (!gameBoardsInitialized && currentProfile) {
+          gameBoardsInitialized = true;
+          subscribeGameBoardsAndWeeklyLock();
+        }
         drawFlappyScene();
       }
 
@@ -2770,6 +2811,7 @@
 
     function subscribeGameBoardsAndWeeklyLock() {
       detachGameListeners();
+      gameBoardsInitialized = true;
 
       unsubFlappyScores = onValue(ref(db, "gameScores/flappy"), function (snapshot) {
         const raw = snapshot.exists() ? snapshot.val() : {};
@@ -2841,7 +2883,10 @@
       });
 
       checkAndRunWeeklyLockAtSundayThreeAm();
-      weeklyLockInterval = setInterval(checkAndRunWeeklyLockAtSundayThreeAm, 120000);
+      const nowDate = new Date();
+      if (nowDate.getDay() === 0) {
+        weeklyLockInterval = setInterval(checkAndRunWeeklyLockAtSundayThreeAm, 120000);
+      }
     }
 
     function stopFlappyLoop() {
@@ -2892,7 +2937,10 @@
     }
 
     function stepFlappyGame(now) {
-      if (flappyState !== "playing") return;
+      if (flappyState !== "playing" || activeTab !== "game") {
+        stopFlappyLoop();
+        return;
+      }
       if (!flappyLastFrameTime) flappyLastFrameTime = now;
       const dt = Math.min(0.04, Math.max(0.001, (now - flappyLastFrameTime) / 1000));
       flappyLastFrameTime = now;
@@ -2952,6 +3000,7 @@
     }
 
     function flapFlappyBird() {
+      if (activeTab !== "game") return;
       if (flappyState === "gameover") {
         resetFlappyGame();
       }
@@ -2968,7 +3017,7 @@
     }
 
     function drawFlappyScene() {
-      if (!fCtx) return;
+      if (!fCtx || activeTab !== "game") return;
       const groundY = FLAPPY_H - 12;
 
       const bgGrad = fCtx.createLinearGradient(0, 0, 0, groundY);
@@ -3029,7 +3078,6 @@
         flapFlappyBird();
       }
     });
-    drawFlappyScene();
 
     function setReflexPadVisual(mode, mainLabel, subLabel) {
       reflexState = mode;
@@ -3154,19 +3202,20 @@
         visibleMsgs.sort(function (a, b) {
           return (a.createdAt || 0) - (b.createdAt || 0);
         });
-        if (visibleMsgs.length > 0) {
-          const lastVis = visibleMsgs[visibleMsgs.length - 1];
-          roomVisibleMeta[roomId] = {
-            lastMessage: (lastVis.senderName ? lastVis.senderName + ": " : "") + String(lastVis.text || "").replace(/\s+/g, " ").trim(),
-            updatedAt: lastVis.createdAt || 0
-          };
-        } else {
-          roomVisibleMeta[roomId] = {
-            lastMessage: "Belum ada pesan",
-            updatedAt: 0
-          };
+        const nextMeta = visibleMsgs.length > 0
+          ? {
+              lastMessage: (visibleMsgs[visibleMsgs.length - 1].senderName ? visibleMsgs[visibleMsgs.length - 1].senderName + ": " : "") + String(visibleMsgs[visibleMsgs.length - 1].text || "").replace(/\s+/g, " ").trim(),
+              updatedAt: visibleMsgs[visibleMsgs.length - 1].createdAt || 0
+            }
+          : {
+              lastMessage: "Belum ada pesan",
+              updatedAt: 0
+            };
+        const prevMeta = roomVisibleMeta[roomId];
+        if (!prevMeta || prevMeta.lastMessage !== nextMeta.lastMessage || prevMeta.updatedAt !== nextMeta.updatedAt) {
+          roomVisibleMeta[roomId] = nextMeta;
+          scheduleRenderChatRooms(cachedRooms);
         }
-        scheduleRenderChatRooms(cachedRooms);
       } catch (e) {}
     }
 
@@ -3250,27 +3299,101 @@
         }
         renderChatRooms(cachedRooms);
       }, function (err) {
+        chatRowDomMap.forEach(function (entry) {
+          entry.row.remove();
+        });
+        chatRowDomMap.clear();
         chatListEl.innerHTML = '<div class="empty-state">Gagal memuat ruang chat: ' + escapeHTML(err.message) + "</div>";
       });
+    }
+
+    function getOrCreateChatRow(roomId) {
+      let entry = chatRowDomMap.get(roomId);
+      if (entry) return entry;
+
+      const row = document.createElement("div");
+      row.className = "chat-row";
+      row.dataset.roomId = roomId;
+
+      const avatar = document.createElement("div");
+      avatar.className = "avatar";
+
+      const body = document.createElement("div");
+      body.className = "chat-body";
+
+      const top = document.createElement("div");
+      top.className = "chat-row-top";
+
+      const titleEl = document.createElement("span");
+      titleEl.className = "chat-title";
+
+      const right = document.createElement("div");
+      right.className = "chat-row-right";
+
+      const timeEl = document.createElement("span");
+      timeEl.className = "chat-time";
+
+      const badgeEl = document.createElement("span");
+      badgeEl.className = "unread-badge";
+      badgeEl.style.display = "none";
+
+      const lastMsgEl = document.createElement("div");
+      lastMsgEl.className = "chat-last-msg";
+
+      right.appendChild(timeEl);
+      right.appendChild(badgeEl);
+      top.appendChild(titleEl);
+      top.appendChild(right);
+      body.appendChild(top);
+      body.appendChild(lastMsgEl);
+      row.appendChild(avatar);
+      row.appendChild(body);
+
+      entry = {
+        row: row,
+        avatar: avatar,
+        titleEl: titleEl,
+        timeEl: timeEl,
+        badgeEl: badgeEl,
+        lastMsgEl: lastMsgEl,
+        roomData: null,
+        lastSignature: ""
+      };
+      row.addEventListener("click", function () {
+        if (entry.roomData) openChatRoom(entry.roomData);
+      });
+      chatRowDomMap.set(roomId, entry);
+      return entry;
     }
 
     function renderChatRooms(rooms) {
       const visibleRooms = (rooms || []).filter(isRoomVisibleToCurrentUser);
       if (visibleRooms.length === 0) {
+        chatRowDomMap.forEach(function (entry) {
+          entry.row.remove();
+        });
+        chatRowDomMap.clear();
         chatListEl.innerHTML = '<div class="empty-state">Belum ada ruang diskusi.</div>';
         return;
       }
-      const frag = document.createDocumentFragment();
+
+      const emptyEl = chatListEl.querySelector(".empty-state");
+      if (emptyEl) emptyEl.remove();
+
+      const activeIds = new Set(visibleRooms.map(function (r) { return r.id; }));
+      chatRowDomMap.forEach(function (entry, id) {
+        if (!activeIds.has(id)) {
+          entry.row.remove();
+          chatRowDomMap.delete(id);
+        }
+      });
+
       visibleRooms.forEach(function (room) {
         const title = room.title || "Ruang Diskusi";
-        const iconCfg = getRoomIconConfig(title);
         const unread = isGameRoom(room) ? 0 : (unreadByRoom[room.id] || 0);
-        const badgeHtml = unread > 0
-          ? '<span class="unread-badge">' + escapeHTML(String(unread)) + "</span>"
-          : "";
-
         const lastVisible = isRoomLastMessageVisibleToCurrentUser(room);
         const fallback = roomVisibleMeta[room.id];
+
         const rawPreview = lastVisible
           ? (room.lastMessage || "Belum ada pesan")
           : (fallback ? fallback.lastMessage : "Belum ada pesan");
@@ -3278,28 +3401,43 @@
         const previewTime = lastVisible
           ? room.updatedAt
           : (fallback ? fallback.updatedAt : room.updatedAt);
+        const timeText = formatTime(previewTime);
 
-        const row = document.createElement("div");
-        row.className = "chat-row";
-        row.innerHTML =
-          '<div class="avatar" style="background:' + escapeAttr(iconCfg.tintBg) + ";border-color:" + escapeAttr(iconCfg.tintBorder) + ';">' + iconCfg.svg + "</div>" +
-          '<div class="chat-body">' +
-            '<div class="chat-row-top">' +
-              '<span class="chat-title">' + escapeHTML(title) + "</span>" +
-              '<div class="chat-row-right">' +
-                '<span class="chat-time">' + escapeHTML(formatTime(previewTime)) + "</span>" +
-                badgeHtml +
-              "</div>" +
-            "</div>" +
-            '<div class="chat-last-msg">' + escapeHTML(previewText) + "</div>" +
-          "</div>";
-        row.addEventListener("click", function () {
-          openChatRoom(room);
-        });
-        frag.appendChild(row);
+        const entry = getOrCreateChatRow(room.id);
+        entry.roomData = room;
+
+        const sig = [title, unread, previewText, timeText].join("||");
+        if (entry.lastSignature !== sig) {
+          entry.lastSignature = sig;
+          const iconCfg = getRoomIconConfig(title);
+          entry.avatar.style.background = iconCfg.tintBg;
+          entry.avatar.style.borderColor = iconCfg.tintBorder;
+          if (entry.avatar.innerHTML !== iconCfg.svg) {
+            entry.avatar.innerHTML = iconCfg.svg;
+          }
+
+          entry.titleEl.textContent = title;
+          entry.timeEl.textContent = timeText;
+          entry.lastMsgEl.textContent = previewText;
+
+          if (unread > 0) {
+            entry.badgeEl.textContent = String(unread);
+            entry.badgeEl.style.display = "inline-flex";
+          } else {
+            entry.badgeEl.style.display = "none";
+          }
+        }
       });
-      chatListEl.innerHTML = "";
-      chatListEl.appendChild(frag);
+
+      let cursor = chatListEl.firstElementChild;
+      visibleRooms.forEach(function (room) {
+        const targetRow = chatRowDomMap.get(room.id).row;
+        if (cursor !== targetRow) {
+          chatListEl.insertBefore(targetRow, cursor);
+        } else {
+          cursor = cursor.nextElementSibling;
+        }
+      });
     }
 
     newRoomBtn.addEventListener("click", async function () {
@@ -3417,11 +3555,15 @@
         const visibleList = list.filter(isMessageVisibleToCurrentUser);
         if (visibleList.length > 0) {
           const lastVis = visibleList[visibleList.length - 1];
-          roomVisibleMeta[chatId] = {
+          const nextMeta = {
             lastMessage: (lastVis.senderName ? lastVis.senderName + ": " : "") + String(lastVis.text || "").replace(/\s+/g, " ").trim(),
             updatedAt: lastVis.createdAt || 0
           };
-          scheduleRenderChatRooms(cachedRooms);
+          const prevMeta = roomVisibleMeta[chatId];
+          if (!prevMeta || prevMeta.lastMessage !== nextMeta.lastMessage || prevMeta.updatedAt !== nextMeta.updatedAt) {
+            roomVisibleMeta[chatId] = nextMeta;
+            scheduleRenderChatRooms(cachedRooms);
+          }
         }
 
         if (!mutedRoom && !isInitialMessagesSnapshot && list.length > 0 && currentProfile) {
@@ -3596,6 +3738,7 @@
 
         activeLoanSubmission = null;
         isSendingToDisbursementRoom = false;
+        syncLoanTimerState();
         saveLoanStateToStorage(targetUid, null);
 
         if (typeof unsubLoanRoomMessages === "function") {
@@ -3909,6 +4052,7 @@
 
     function evaluateAndApplyLoanSubmissionState() {
       if (!activeLoanSubmission || ACTIVE_LOAN_STATUSES.indexOf(activeLoanSubmission.status) === -1) {
+        syncLoanTimerState();
         if (!isHandlingReset && !isSubmittingLoan) {
           setLoanFormLocked(false);
           setLoanStatus("idle", "Siap", "Status: Belum ada pengajuan dikirim ke RUANG PINJAMAN.");
@@ -3938,6 +4082,7 @@
       }
 
       if (sub.status === "disbursement_ready") {
+        syncLoanTimerState();
         saveLoanStateToStorage(ownerUid, sub);
         setLoanFormLocked(true, tenorMonths);
         setLoanStatus(
@@ -3950,6 +4095,7 @@
       }
 
       if (sub.status === "approved") {
+        syncLoanTimerState();
         saveLoanStateToStorage(ownerUid, sub);
         setLoanFormLocked(true, tenorMonths);
         setLoanStatus(
@@ -3986,6 +4132,7 @@
         saveLoanStateToStorage(ownerUid, sub);
       }
 
+      syncLoanTimerState();
       setLoanFormLocked(true, tenorMonths);
       if (computedStatus === "processing") {
         setLoanStatus(
@@ -4154,18 +4301,7 @@
         }
       });
 
-      if (loanTimerInterval) clearInterval(loanTimerInterval);
-      loanTimerInterval = setInterval(function () {
-        if (
-          activeLoanSubmission &&
-          activeLoanSubmission.status !== "approved" &&
-          activeLoanSubmission.status !== "disbursement_ready" &&
-          activeLoanSubmission.status !== "rejected" &&
-          activeLoanSubmission.status !== "reset"
-        ) {
-          evaluateAndApplyLoanSubmissionState();
-        }
-      }, 60000);
+      syncLoanTimerState();
     }
 
     async function findOrCreateLoanRoom() {
@@ -4314,6 +4450,7 @@
           submittedAt: submittedTimestamp
         };
         activeLoanSubmission = submissionRecord;
+        syncLoanTimerState();
         saveLoanStateToStorage(currentProfile.uid, submissionRecord);
 
         setLoanFormLocked(true, sim.tenorMonths);
@@ -4353,6 +4490,7 @@
             submittedAt: submittedTimestamp
           };
           activeLoanSubmission = submissionRecord;
+          syncLoanTimerState();
           saveLoanStateToStorage(currentProfile.uid, submissionRecord);
           setLoanFormLocked(true, sim.tenorMonths);
           setLoanStatus(
@@ -4363,6 +4501,7 @@
           if (loanRoomId) attachLoanRoomReplyWatcher(loanRoomId);
         } else {
           activeLoanSubmission = null;
+          syncLoanTimerState();
           saveLoanStateToStorage(currentProfile.uid, null);
           setLoanFormLocked(false);
           setLoanStatus(
@@ -4408,7 +4547,9 @@
         subscribeUsersDirectory();
         subscribeRooms();
         subscribeLoanSubmission();
-        subscribeGameBoardsAndWeeklyLock();
+        if (activeTab === "game" && !gameBoardsInitialized) {
+          subscribeGameBoardsAndWeeklyLock();
+        }
       } catch (err) {
         userBadge.textContent = "Gagal memuat profil";
         showAuthError("Gagal memuat profil database: " + (err && err.message ? err.message : "Periksa Rules."));
@@ -4417,6 +4558,12 @@
         loginScreen.classList.remove("hidden-auth");
       }
     });
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("./sw.js").catch(function () {});
+      });
+    }
   </script>
 </body>
 </html>
