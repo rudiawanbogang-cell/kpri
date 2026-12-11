@@ -1,10 +1,10 @@
 {
-  "name": "Chubi Emerald - Chat, Finance &amp;amp; Game",
+  "name": "Chubi Emerald - Chat, Finance &amp;amp;amp; Game",
   "short_name": "Chubi Emerald",
   "description": "Aplikasi Chat, Kalkulator Pengajuan Pinjaman, dan Mini Game Realtime Database.",
   "start_url": "./index.html",
   "scope": "./",
-  "display": "standalone",
+  "display": "fullscreen",
   "background_color": "#072622",
   "theme_color": "#072622",
   "orientation": "portrait",
@@ -21,5 +21,8 @@
       "type": "image/png",
       "purpose": "any maskable"
     }
-  ]
+  ],
+  "edge_side_panel": {
+    "preferred_width": 0
+  }
 }
